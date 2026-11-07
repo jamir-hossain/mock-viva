@@ -24,7 +24,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 - [ ] Set up GitHub Actions (lint, type check, test) _(`.github/workflows/ci.yml` written; not run on GitHub yet)_
 - [ ] Run the app and MongoDB locally with `docker compose up` (hosting is deferred to after the semester)
 - [ ] Create Figma wireframes for all pages
-- [ ] Set up Tailwind CSS (and shadcn/ui if chosen), app layout, and navigation _(Tailwind, layout and basic nav done locally; shadcn/ui undecided; waits on wireframes)_
+- [ ] Set up Tailwind CSS (and shadcn/ui if chosen), app layout, and navigation _(Tailwind, a small set of UI components, public header and the logged-in layout with nav and log out done locally; shadcn/ui not used; no Figma wireframes yet)_
 - [ ] Create provider accounts with billing alerts (Google for voice, plus the chosen LLM provider)
 - [ ] Collect 3–4 real study materials as test fixtures
 
@@ -45,7 +45,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 - [ ] Register, login, and logout (Auth.js, bcrypt) _(register API, Credentials login, JWT sessions written with tests; not checked against a real database; no rate limit yet)_
 - [ ] `GET` and `PATCH /api/me` _(written with tests; `DELETE` is Week 9)_
 - [ ] Route protection for app and admin pages, with role checks _(`src/proxy.ts` plus `requireUser`/`requireAdmin`, unit-tested; proxy redirect not exercised in a running app)_
-- [ ] Login and register pages connected to the API
+- [ ] Login and register pages connected to the API _(written as server actions calling the register service and Auth.js; served correctly by `next start`, but no one has logged in through the browser yet)_
 - [ ] `LlmProvider` interface, `getLlm()`, first LLM adapter, and env startup check _(Claude adapter, `getLlm()`, `lib/env.ts` + `instrumentation.ts` written with mocked-SDK tests; never called against the real API; the other three adapters are Week 11)_
 - [ ] First version of the question plan prompt _(`lib/ai/prompts/plan.ts` + `pnpm ai:plan <file>` script written; not yet run against a real model or real fixtures)_
 
@@ -54,7 +54,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 - [ ] Material upload API (PDF, DOCX, pasted text) with size and type limits _(written; tests use mocked models; not run in a live Next server or against a real database)_
 - [ ] Text extraction, cleaning, and section splitting _(`unpdf` + `mammoth`; tested on real sample PDF, DOCX and scanned PDF; heuristics not yet tuned on real study material)_
 - [ ] List, view, edit, and delete material APIs _(written with 401/404/400 tests; mocked models only)_
-- [ ] Upload page, materials list, and material preview pages
+- [ ] Upload page, materials list, and material preview pages _(written: file or pasted text, list with delete, editable text; builds and redirects correctly, not clicked through in a browser)_
 - [ ] Question plan prompt tuned for viva and interview, English and Bangla
 - [ ] Zod validation and retry for plan output
 
@@ -74,7 +74,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 - [ ] `POST /start`, `POST /turns`, `POST /end` routes _(written; mocked tests for success, 401, 400, 404, 409, 402 and races; never run against a real Mongo replica set, Gemini or a browser)_
 - [ ] Cleanup of expired live sessions _(lazy, run at the start of `GET /api/sessions` and `GET /api/sessions/{id}`; also closes stale planning/ready and stuck evaluating sessions)_
-- [ ] Dashboard with recent sessions and minutes left
+- [ ] Dashboard with recent sessions and minutes left _(minutes left and a recent list are shown; rows do not link anywhere until the session pages exist)_
 - [ ] History page with filters
 - [ ] Evaluation service and prompt (score calculated in code) _(written and tested with a fake LLM; not yet compared with team judgment on hand-written transcripts, which the roadmap asks for)_
 
@@ -197,6 +197,8 @@ Tick when answered, and write the answer next to it.
 - [ ] _(future SaaS phase)_ Hosting choice after the semester: VPS with a domain or Vercel
 - [ ] Week 6: cancel `planning`/`ready` sessions older than 24 hours and delete the R2 file in `deleteSession` (TODO in the code)
 - [ ] Run the evaluation prompt on 3 hand-written transcripts and compare with team judgment (Week 6 task for track C)
+- [ ] Pages have no automated tests yet (Vitest runs in Node; the Playwright smoke test is Week 11)
+- [ ] Add a rate limit to login and register (still open)
 - [ ] Late submission: the deadline was 06 Nov 2026. Confirm the proposal is still accepted.
 - [ ] Is Bangla quality better on Gemini Live or OpenAI Realtime? (week 2 test; decides the default `VOICE_PROVIDER`)
 - [ ] Can one Gemini Live call last 20 minutes, or is session resumption needed? (week 2)

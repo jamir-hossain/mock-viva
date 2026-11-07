@@ -26,7 +26,7 @@ export class ApiError extends Error {
   }
 }
 
-function toFieldErrors(err: z.ZodError): Record<string, string> {
+export function toFieldErrors(err: z.ZodError): Record<string, string> {
   const { fieldErrors } = z.flattenError(err);
   const fields: Record<string, string> = {};
   for (const [name, messages] of Object.entries(fieldErrors)) {

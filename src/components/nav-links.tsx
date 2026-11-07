@@ -1,0 +1,31 @@
+import Link from "next/link";
+
+export const NAV_LINKS = [
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/materials", label: "Materials" },
+];
+
+export function NavList({ pathname }: { pathname: string }) {
+  return (
+    <ul className="flex gap-4 text-sm">
+      {NAV_LINKS.map((l) => {
+        const active = pathname === l.href || pathname.startsWith(`${l.href}/`);
+        return (
+          <li key={l.href}>
+            <Link
+              href={l.href}
+              aria-current={active ? "page" : undefined}
+              className={
+                active
+                  ? "font-semibold underline underline-offset-4"
+                  : "hover:underline"
+              }
+            >
+              {l.label}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
