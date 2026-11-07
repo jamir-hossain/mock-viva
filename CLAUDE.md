@@ -14,11 +14,12 @@ Guidance for AI coding assistants (and humans) working in this repository. Read 
 | [docs/dev-plan/04-voice-and-ai.md](docs/dev-plan/04-voice-and-ai.md)                     | Prompts, JSON output shapes, call lifecycle, cost controls                                   |
 | [docs/dev-plan/05-roadmap.md](docs/dev-plan/05-roadmap.md)                               | Week-by-week tasks and the cut list                                                          |
 | [docs/dev-plan/06-quality-and-deployment.md](docs/dev-plan/06-quality-and-deployment.md) | Testing, security checklist, deployment                                                      |
+| [docs/dev-plan/07-subscriptions-and-billing.md](docs/dev-plan/07-subscriptions-and-billing.md) | **Future SaaS phase, not built now:** plans, Stripe, entitlements, webhooks |
 | [TRACK.md](docs/TRACK.md)                                                                | Progress checklist. **Update it after every work session.**                                  |
 
 ## Stack
 
-Next.js (App Router) + TypeScript, Tailwind CSS, MongoDB Atlas + Mongoose, Auth.js (credentials), Zod, selectable AI providers (voice: Gemini Live or OpenAI Realtime; text: Claude, OpenAI, Gemini, or OpenRouter), Cloudflare R2 (audio recordings), Vitest, Playwright, Vercel.
+Next.js (App Router) + TypeScript, Tailwind CSS, MongoDB (local Docker; Atlas optional) + Mongoose, Auth.js (credentials), Zod, selectable AI providers (voice: Gemini Live or OpenAI Realtime; text: Claude, OpenAI, Gemini, or OpenRouter), Cloudflare R2 (audio recordings), Vitest, Playwright, Docker Compose (local demo). Later, as a SaaS: Stripe and a VPS or Vercel (see 07).
 
 ## Commands
 
@@ -49,6 +50,7 @@ Before saying a task is finished, run `lint`, `typecheck`, and `test`, and repor
 6. **Stay in scope.** If a task needs something outside the proposal or the plan, stop and ask.
 7. **Use Context7 MCP for up-to-date documentation.** Before writing code that uses a library, framework, SDK, or service API, fetch current docs with Context7 (`resolve-library-id`, then `query-docs`, one topic per query). Never guess model names, options, limits, or prices; resolve **(verify)** items in the plan from the docs. If Context7 is unavailable, use the official docs and say so.
 8. **Delegate long-running work to a background sub-agent and keep working.** Hand off long, self-contained parts (wide searches, full test runs, doc research, many similar files) with a complete prompt. The main session continues the other parts of the request, then checks and integrates the sub-agent's result when it reports back. Don't delegate small tasks, don't let both edit the same files, and don't treat the result as verified before checking it.
+9. **Use a database transaction when one operation writes more than one document.** Writes that must succeed or fail together (for example ending a session and adding the usage, saving a Stripe event and updating the subscription, deleting an account's data) go inside `mongoose.connection.transaction()`. A single-document write is already atomic, so don't wrap it. Never call an external service (AI, Stripe, R2, email) inside a transaction. Transactions need a MongoDB replica set: Atlas is one, and the local Docker MongoDB must run as a single-node replica set.
 
 ## Folder layout
 
@@ -175,6 +177,42 @@ if (session.userId.toString() !== userId)
 
 ---
 
+### Use a Transaction for Multi-Document Writes
+
+`connection.transaction()` commits when the callback finishes, aborts if it throws, and retries transient errors. Pass `{ session }` to **every** read and write inside it, otherwise that operation runs outside the transaction.
+
+```ts
+// ✅ Correct: both writes succeed or neither does
+// src/services/sessions/end-session.ts
+await mongoose.connection.transaction(async (session) => {
+  const ended = await Session.findOneAndUpdate(
+    { _id: sessionId, userId, status: "live" },
+    { status: "evaluating", endedAt, secondsUsed },
+    { session, new: true },
+  );
+  if (!ended) throw new ApiError(409, "INVALID_STATUS", "Session is not live");
+
+  await User.updateOne(
+    { _id: userId },
+    { $inc: { secondsUsedThisPeriod: secondsUsed } },
+    { session },
+  );
+});
+```
+
+```ts
+// ❌ Wrong: if the second write fails, the session is ended but the usage is never counted
+await Session.updateOne({ _id: sessionId }, { status: "evaluating", endedAt });
+await User.updateOne({ _id: userId }, { $inc: { secondsUsedThisPeriod: secondsUsed } });
+```
+
+- The callback can run more than once (retries), so keep side effects out of it: no AI, Stripe, R2, or email calls, and no logging of "done". Do those before or after the transaction.
+- Keep it short: only the database writes that belong together.
+- Let errors propagate. Catching one inside the callback commits a half-finished change.
+- Use an atomic update (`$inc`, a status filter in the query) instead of read-then-write, so two requests cannot both pass the same check.
+
+---
+
 ### Avoid Deeply Nested If-Else Statements
 
 Avoid deeply nested `if` blocks (3+ levels). Use early returns to flatten the code.
@@ -231,7 +269,7 @@ TypeScript `strict`, no unexplained `any`. Named exports, kebab-case file names,
 
 ## Testing
 
-Each new service function and route gets tests for success and its error cases (401, 404, 400, 409 where relevant).
+Each new service function and route gets tests for success and its error cases (401, 404, 400, 409 where relevant). A service that uses a transaction also gets a test showing that an error in a later write aborts it (mock `mongoose.connection.transaction` to run the callback and rethrow its error).
 
 ## Git
 
@@ -239,7 +277,7 @@ Commit only when asked. Never push or open pull requests without the team's appr
 
 ## Tracking work
 
-After each work session, update [TRACK.md](docs/TRACK.md): tick (`- [x]`) only items that are fully done (merged, tests passing, working on the deployment), add newly found tasks and questions as unchecked items, and update **Last updated**. Never tick an unfinished item.
+After each work session, update [TRACK.md](docs/TRACK.md): tick (`- [x]`) only items that are fully done (merged, tests passing, working in the local Docker setup), add newly found tasks and questions as unchecked items, and update **Last updated**. Never tick an unfinished item.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -9,7 +9,7 @@ flowchart TB
         VC["Voice client: mic capture, audio playback, captions"]
     end
 
-    subgraph Server["Next.js server on Vercel"]
+    subgraph Server["Next.js server (local Docker now; Vercel or a VPS later)"]
         AUTH["Auth.js"]
         API["API route handlers"]
         SVC["Services: materials, planning, sessions, evaluation, usage"]

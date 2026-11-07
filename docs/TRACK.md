@@ -1,6 +1,6 @@
 # TRACK.md
 
-MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merged into `main`, and working on the deployed app (see the definition of done in [README.md](../README.md#definition-of-done-for-any-task)). Tasks come from [docs/dev-plan/05-roadmap.md](dev-plan/05-roadmap.md).
+MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merged into `main`, and working in the local Docker setup (see the definition of done in [README.md](../README.md#definition-of-done-for-any-task)). Tasks come from [docs/dev-plan/05-roadmap.md](dev-plan/05-roadmap.md).
 
 **Last updated:** 2026-11-07 (Week 01 code written locally; nothing merged or deployed yet, so no Week 01 box is ticked)
 
@@ -22,7 +22,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 - [ ] Create MongoDB Atlas project with `dev` and `prod` databases
 - [ ] Add the cached database connection (`lib/db.ts`) _(written with unit tests; needs PR merge and a real Atlas check)_
 - [ ] Set up GitHub Actions (lint, type check, test) _(`.github/workflows/ci.yml` written; not run on GitHub yet)_
-- [ ] Connect the repository to Vercel and deploy a "hello" page
+- [ ] Run the app and MongoDB locally with `docker compose up` (hosting is deferred to after the semester)
 - [ ] Create Figma wireframes for all pages
 - [ ] Set up Tailwind CSS (and shadcn/ui if chosen), app layout, and navigation _(Tailwind, layout and basic nav done locally; shadcn/ui undecided; waits on wireframes)_
 - [ ] Create provider accounts with billing alerts (Google for voice, plus the chosen LLM provider)
@@ -51,9 +51,9 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 ### Week 04: Materials
 
-- [ ] Material upload API (PDF, DOCX, pasted text) with size and type limits
-- [ ] Text extraction, cleaning, and section splitting
-- [ ] List, view, edit, and delete material APIs
+- [ ] Material upload API (PDF, DOCX, pasted text) with size and type limits _(written; tests use mocked models; not run in a live Next server or against a real database)_
+- [ ] Text extraction, cleaning, and section splitting _(`unpdf` + `mammoth`; tested on real sample PDF, DOCX and scanned PDF; heuristics not yet tuned on real study material)_
+- [ ] List, view, edit, and delete material APIs _(written with 401/404/400 tests; mocked models only)_
 - [ ] Upload page, materials list, and material preview pages
 - [ ] Question plan prompt tuned for viva and interview, English and Bangla
 - [ ] Zod validation and retry for plan output
@@ -131,8 +131,8 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 ### Week 13: Release
 
-- [ ] Production environment and database configured
-- [ ] Final production deployment
+- [ ] Demo environment on the presenting laptop (clean database, keys, demo account)
+- [ ] Written instructions to start the demo from scratch
 - [ ] Instructor demo account created
 - [ ] Landing page with privacy note
 - [ ] Project README with setup steps
@@ -140,8 +140,21 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 ### Week 14: Demo (Milestone M5)
 
 - [ ] Final report and slides
-- [ ] Demo rehearsed twice on the production URL
+- [ ] Demo rehearsed twice on the presenting laptop
 - [ ] Backup demo video recorded
+
+### FUTURE, not this semester: subscriptions and billing (Stripe; see [07-subscriptions-and-billing.md](dev-plan/07-subscriptions-and-billing.md))
+
+- [ ] Week 5: `plans.ts` and `getEntitlements()` used by session and material checks
+- [ ] Week 9: account deletion cancels the Stripe subscription
+- [ ] Week 10: Stripe test products and prices, `lib/billing/stripe.ts`, billing data on users
+- [ ] Week 10: `POST /api/billing/checkout`, `POST /api/billing/portal`, `GET /api/billing`
+- [ ] Week 10: `POST /api/webhooks/stripe` (signature, idempotency, sync from Stripe)
+- [ ] Week 10: pricing page, billing page, upgrade prompts, past-due banner
+- [ ] Week 11: billing tests and Stripe CLI end-to-end pass in test mode
+- [ ] Week 12: decision gate for an evaluation job queue
+- [ ] Week 13: live Stripe account, live keys and webhook, legal pages, Vercel Pro, Atlas backups
+- [ ] Plan retention cleanup for recordings
 
 ## MVP Features
 
@@ -177,6 +190,11 @@ Tick when answered, and write the answer next to it.
 - [ ] Rate limits on register and login (security checklist; not built yet)
 - [ ] `next-auth` is still `5.0.0-beta.32`; confirm the team accepts a beta of Auth.js v5
 - [ ] Env check: production stops on a bad config but development only warns, and the LLM keys are checked on first use. Confirm the team is happy with that.
+- [ ] Section splitting is heuristic (numbered, markdown, ALL-CAPS headings); check it on 3-4 real study materials and tune
+- [ ] DOCX/PDF decompression-bomb limits (the 4 MB cap is on the compressed upload only)
+- [ ] _(future SaaS phase)_ Is the Stripe account owner in a country Stripe supports?
+- [ ] _(future SaaS phase)_ Final plan prices and limits, yearly billing, free trial, refund policy, tax handling, failed-payment grace period
+- [ ] _(future SaaS phase)_ Hosting choice after the semester: VPS with a domain or Vercel
 - [ ] Late submission: the deadline was 06 Nov 2026. Confirm the proposal is still accepted.
 - [ ] Is Bangla quality better on Gemini Live or OpenAI Realtime? (week 2 test; decides the default `VOICE_PROVIDER`)
 - [ ] Can one Gemini Live call last 20 minutes, or is session resumption needed? (week 2)

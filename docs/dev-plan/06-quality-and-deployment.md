@@ -80,6 +80,8 @@ Complete before Milestone M4.
 
 ## Environments
 
+> **Semester setup:** the app runs only on the presenting machine with Docker Compose (the Local row). The Preview and Production rows and the Deployment steps below are the **future** path to a hosted product (Vercel or a VPS, not decided) and are not part of the semester work.
+
 | Environment | Branch | Database | AI keys | URL |
 |---|---|---|---|---|
 | Local | any | `mocktalk_dev` (Atlas, shared by the team) or local MongoDB | Personal development keys with low limits | `localhost:3000` |
@@ -91,8 +93,8 @@ Complete before Milestone M4.
 1. **MongoDB Atlas:** create the cluster (free tier), `mocktalk_dev` and `mocktalk_prod` databases, a database user per environment, and network access settings that work with Vercel **(verify the recommended Atlas setup for Vercel)**.
 2. **Cloudflare R2:** create private buckets `mocktalk-dev` and `mocktalk-prod`, an API token limited to those buckets, and a CORS rule allowing `PUT` and `GET` from localhost, the Vercel preview domain, and the production domain.
 3. **Vercel:** import the GitHub repo; set environment variables separately for Preview and Production; set the Node.js version to match local development.
-4. **Indexes:** run the index creation script once per database (`npm run db:indexes`), rather than relying on Mongoose auto-indexing in production.
-5. **Seed:** create the first admin with `npm run db:seed-admin` (reads email and password from the command line, never from code).
+4. **Indexes:** run the index creation script once per database (`pnpm db:indexes`), rather than relying on Mongoose auto-indexing in production.
+5. **Seed:** create the first admin with `pnpm db:seed` (reads emails and passwords from environment variables, never from code).
 6. **Smoke test** on the production URL after every production deploy: log in, upload, start a 5-minute session, see the report.
 7. **Rollback:** use Vercel's "Promote to production" on the previous deployment if a release breaks the main flow.
 
@@ -115,7 +117,7 @@ Complete before Milestone M4.
 
 ## Demo preparation (week 14)
 
-- Use the production URL and a dedicated demo account with enough minutes.
+- Run the demo from the presenting laptop with `docker compose up`, a clean database, and a dedicated demo account with enough minutes. Test the internet connection and the microphone permission in the demo room beforehand (the AI providers need internet; `localhost` counts as a secure context for the microphone, but a phone on the same Wi-Fi would need HTTPS).
 - Prepare one material in advance (already uploaded) to avoid waiting on upload during the demo.
 - Use headphones during the live demo to avoid echo.
 - Demo a 5-minute session, then show a report prepared earlier from a longer session.

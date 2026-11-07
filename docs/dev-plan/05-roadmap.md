@@ -12,7 +12,7 @@ The proposal divides the semester into phases. We keep those phases, but each tr
 | Backend Development | 3–6 | Auth, materials, planning, sessions, usage (track A and C lead; B builds pages against the API) |
 | Frontend Development | 7–10 | Live call screen, reports, history, admin UI (track B leads; A and C connect everything) |
 | Integration and Testing | 11–12 | End-to-end testing, device and network tests, bug fixing |
-| Deployment and Documentation | 13–14 | Production release, documentation, demo, optional features |
+| Demo setup and Documentation | 13–14 | Stable local demo setup, documentation, rehearsed demo, optional features |
 
 ---
 
@@ -22,12 +22,12 @@ The proposal divides the semester into phases. We keep those phases, but each tr
 
 | Track | Tasks |
 |---|---|
-| A | Create the Next.js + TypeScript project, ESLint, Prettier. Create MongoDB Atlas project with `dev` and `prod` databases. Write `lib/db.ts`. Set up GitHub Actions (lint, type check, test). Connect the repo to Vercel. |
+| A | Create the Next.js + TypeScript project, ESLint, Prettier. Run MongoDB locally in Docker (an Atlas project is optional). Write `lib/db.ts`. Set up GitHub Actions (lint, type check, test). |
 | B | Figma wireframes: login, dashboard, upload, new session, live call, report, history, admin. Choose UI kit (Tailwind CSS, optionally shadcn/ui). Create the app layout and navigation. |
 | C | Create accounts with billing alerts for the providers we will use first (Google for voice, plus the chosen LLM provider). Read the current Gemini Live and OpenAI Realtime documentation and fill in every **(verify)** item in [04-voice-and-ai.md](04-voice-and-ai.md) that can be answered from docs. Collect 3–4 real study materials as test fixtures. |
 | All | First team meeting: assign track owners, agree on the working agreements in [README.md](../../README.md), create the project board. |
 
-**Done when:** a "hello" page is deployed on Vercel from `main`, CI runs on pull requests, and wireframes are reviewed.
+**Done when:** the app runs locally with `docker compose up`, CI runs on pull requests, and wireframes are reviewed.
 
 ### Week 2 — Voice spike and design (Milestone M1)
 
@@ -76,7 +76,7 @@ The proposal divides the semester into phases. We keep those phases, but each tr
 | B | Dashboard with recent sessions and minutes left. History page with filters. |
 | C | Evaluation service and prompt; `overallScore` calculated in code. Run evaluation on 3 hand-written transcripts and compare with team judgment. |
 
-**Milestone M2 demo:** register, log in, upload a material, create a session, and see its question plan (in a debug view or the database), all on the Vercel deployment.
+**Milestone M2 demo:** register, log in, upload a material, create a session, and see its question plan (in a debug view or the database), all running locally with `docker compose up`.
 
 ---
 
@@ -114,7 +114,7 @@ The proposal divides the semester into phases. We keep those phases, but each tr
 | B | Admin dashboard: users table with search, usage summary cards and a simple chart. Empty states and loading states across the app. |
 | C | Usage and cost logging per session. Measure real cost of 10 calls and update [04-voice-and-ai.md](04-voice-and-ai.md). |
 
-**Milestone M3 demo:** a full session from upload to report, in English and Bangla, run by someone outside the team on the deployed app.
+**Milestone M3 demo:** a full session from upload to report, in English and Bangla, run by someone outside the team on the local demo setup.
 
 ---
 
@@ -136,17 +136,17 @@ The proposal divides the semester into phases. We keep those phases, but each tr
 |---|---|
 | All | Fix bugs from week 11, highest severity first. Freeze new MVP features. Write the known-issues list. |
 
-**Milestone M4:** all MVP features work on the deployed app; no known bug blocks the main flow.
+**Milestone M4:** all MVP features work in the local demo setup; no known bug blocks the main flow.
 
 ---
 
-## Phase 5: Deployment and Documentation
+## Phase 5: Demo Setup and Documentation
 
 ### Week 13 — Release
 
 | Track | Tasks |
 |---|---|
-| A | Production environment variables, production database, final deploy, create the instructor's demo account. |
+| A | Final demo environment on the presenting laptop (clean database, all keys, seeded demo account), written run instructions. |
 | B | UI polish, landing page with a short explanation and privacy note. |
 | C | Optional features if time allows (see below). |
 | All | Project README: setup steps, environment variables, architecture summary, screenshots. |
@@ -155,7 +155,13 @@ The proposal divides the semester into phases. We keep those phases, but each tr
 
 | Track | Tasks |
 |---|---|
-| All | Final report and slides. Rehearse the demo twice on the production URL. Record a backup demo video in case the network fails during the presentation. |
+| All | Final report and slides. Rehearse the demo twice on the presenting laptop. Record a backup demo video in case the network fails during the presentation. |
+
+---
+
+## Not in this roadmap
+
+- **Hosting and deployment** (Vercel or a VPS with a domain) and **paid subscriptions with Stripe**: both are a future phase after the semester. See [07-subscriptions-and-billing.md](07-subscriptions-and-billing.md). Keep the code portable (no Vercel-only APIs where a portable one exists) so either choice stays open.
 
 ---
 
