@@ -60,15 +60,15 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 ### Week 05: Sessions and plans
 
-- [ ] Create session API with minute check and rate limit
-- [ ] List, view, cancel, and delete session APIs
-- [ ] Session status rules enforced in the service
-- [ ] Monthly usage period reset
+- [ ] Create session API with minute check and rate limit _(written, 10 per hour counted from the database; mocked-model tests only)_
+- [ ] List, view, cancel, and delete session APIs _(written with ownership and 409 tests; deleting a live or evaluating session is refused)_
+- [ ] Session status rules enforced in the service _(`services/sessions/status.ts`, table-tested; the start, end and evaluate routes will use it in Week 6)_
+- [ ] Monthly usage period reset _(checked on read in `/api/me` and before creating a session; unit-tested)_
 - [ ] New session page (materials, mode, language, duration, minutes left)
-- [ ] Question plan generation connected to session creation
-- [ ] Examiner instructions builder
+- [ ] Question plan generation connected to session creation _(tested with a fake LLM; not run against a real model)_
+- [ ] Examiner instructions builder _(`lib/ai/prompts/examiner.ts`, expected points left out by default)_
 - [ ] Recording consent option on the new session page
-- [ ] Gemini voice token creation on the server
+- [ ] Gemini voice token creation on the server _(not started; needs Gemini Live docs and a key, and decides whether instructions can stay server-side)_
 
 ### Week 06: Start, turns, end (Milestone M2)
 
@@ -195,6 +195,7 @@ Tick when answered, and write the answer next to it.
 - [ ] _(future SaaS phase)_ Is the Stripe account owner in a country Stripe supports?
 - [ ] _(future SaaS phase)_ Final plan prices and limits, yearly billing, free trial, refund policy, tax handling, failed-payment grace period
 - [ ] _(future SaaS phase)_ Hosting choice after the semester: VPS with a domain or Vercel
+- [ ] Week 6: cancel `planning`/`ready` sessions older than 24 hours and delete the R2 file in `deleteSession` (TODO in the code)
 - [ ] Late submission: the deadline was 06 Nov 2026. Confirm the proposal is still accepted.
 - [ ] Is Bangla quality better on Gemini Live or OpenAI Realtime? (week 2 test; decides the default `VOICE_PROVIDER`)
 - [ ] Can one Gemini Live call last 20 minutes, or is session resumption needed? (week 2)

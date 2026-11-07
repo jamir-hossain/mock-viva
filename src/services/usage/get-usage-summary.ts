@@ -1,4 +1,4 @@
-// Week 5 adds the monthly period reset; until then the period never rolls over.
+// Pure calculation. Callers run rollUsagePeriodIfNeeded() first so a finished period is not counted.
 export function getUsageSummary(user: {
   monthlyMinuteAllowance: number;
   secondsUsedThisPeriod: number;

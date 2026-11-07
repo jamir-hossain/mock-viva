@@ -96,6 +96,7 @@ One per session. Created before the call.
 | `sessionId` | ObjectId → sessions | **Unique index** |
 | `questions` | array of question objects | See below |
 | `model` | string | Claude model used |
+| `inputTokens`, `outputTokens` | number | Token counts of the plan call, for cost reports |
 
 Each question:
 

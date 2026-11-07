@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const User = vi.hoisted(() => ({
   exists: vi.fn(),
   create: vi.fn(),
   findOne: vi.fn(),
   findById: vi.fn(),
+  updateOne: vi.fn(),
 }));
 vi.mock("@/models/user", () => ({ User }));
 vi.mock("@/lib/db", () => ({ connectDb: vi.fn() }));
@@ -88,6 +89,15 @@ describe("verifyCredentials", () => {
 });
 
 describe("getMe / updateMe", () => {
+  // The usage period depends on the current date, so pin it.
+  beforeEach(() =>
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-11-10T00:00:00Z"),
+    }),
+  );
+  afterEach(() => vi.useRealTimers());
+
   const doc = () => ({
     _id: { toString: () => "u1" },
     name: "Ann",

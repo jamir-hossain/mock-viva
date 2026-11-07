@@ -84,6 +84,10 @@ Errors: `UNSUPPORTED_FILE`, `FILE_TOO_LARGE`, `EMPTY_TEXT` (for example, a scann
   - Evaluation runs after the response is sent (Next.js `after()`), so the student is not kept waiting. The report page polls `GET /report` every 3 seconds.
   - Calling `/end` twice is safe; the second call returns the current status.
 
+- **`DELETE /api/sessions/{id}`**
+  - Refused with `INVALID_STATUS` (409) while the session is `live` or `evaluating`, so no turns or report are written after the delete. The session and everything attached to it are deleted in one transaction.
+- **`POST /cancel`** only works on `ready` sessions (otherwise `INVALID_STATUS`).
+
 ### Rules for the recording routes
 
 - `upload-url` is allowed only when the session has `recordingConsent: true` and status is `evaluating` or `completed`, and only once per session (otherwise `INVALID_STATUS`).

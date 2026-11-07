@@ -28,6 +28,9 @@ const planSchema = new Schema(
       },
     ],
     model: { type: String, required: true },
+    // Token counts for cost reporting (docs/dev-plan/04-voice-and-ai.md).
+    inputTokens: { type: Number },
+    outputTokens: { type: Number },
   },
   { timestamps: true },
 );

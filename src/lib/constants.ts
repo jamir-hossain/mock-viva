@@ -35,3 +35,4 @@ export const RECORDING_STATUSES = [
 ] as const;
 
 export type Difficulty = (typeof DIFFICULTIES)[number];
+export type SessionStatus = (typeof SESSION_STATUSES)[number];

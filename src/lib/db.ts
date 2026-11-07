@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { type ClientSession } from "mongoose";
 
 type DbCache = {
   conn: typeof mongoose | null;
@@ -31,4 +31,13 @@ export async function connectDb(): Promise<typeof mongoose> {
     throw err;
   }
   return cache.conn;
+}
+
+// Runs `fn` as a MongoDB transaction (CLAUDE.md rule 9). Pass `session` to every operation inside.
+// The callback can run more than once if MongoDB asks for a retry, so it must have no side effects.
+export async function withTransaction(
+  fn: (session: ClientSession) => Promise<void>,
+): Promise<void> {
+  const db = await connectDb();
+  await db.connection.transaction(fn);
 }
