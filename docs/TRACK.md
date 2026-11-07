@@ -42,9 +42,9 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 ### Week 03: Auth and accounts
 
-- [ ] Register, login, and logout (Auth.js, bcrypt)
-- [ ] `GET` and `PATCH /api/me`
-- [ ] Route protection for app and admin pages, with role checks
+- [ ] Register, login, and logout (Auth.js, bcrypt) _(register API, Credentials login, JWT sessions written with tests; not checked against a real database; no rate limit yet)_
+- [ ] `GET` and `PATCH /api/me` _(written with tests; `DELETE` is Week 9)_
+- [ ] Route protection for app and admin pages, with role checks _(`src/proxy.ts` plus `requireUser`/`requireAdmin`, unit-tested; proxy redirect not exercised in a running app)_
 - [ ] Login and register pages connected to the API
 - [ ] `LlmProvider` interface, `getLlm()`, first LLM adapter, and env startup check
 - [ ] First version of the question plan prompt
@@ -174,6 +174,8 @@ Tick when the feature is complete end to end.
 Tick when answered, and write the answer next to it.
 
 - [ ] Team size: the course allows 2 members, the proposal lists 3. Confirm with the instructor.
+- [ ] Rate limits on register and login (security checklist; not built yet)
+- [ ] `next-auth` is still `5.0.0-beta.32`; confirm the team accepts a beta of Auth.js v5
 - [ ] Late submission: the deadline was 06 Nov 2026. Confirm the proposal is still accepted.
 - [ ] Is Bangla quality better on Gemini Live or OpenAI Realtime? (week 2 test; decides the default `VOICE_PROVIDER`)
 - [ ] Can one Gemini Live call last 20 minutes, or is session resumption needed? (week 2)
