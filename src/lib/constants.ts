@@ -33,3 +33,5 @@ export const RECORDING_STATUSES = [
   "missing",
   "failed",
 ] as const;
+
+export type Difficulty = (typeof DIFFICULTIES)[number];
