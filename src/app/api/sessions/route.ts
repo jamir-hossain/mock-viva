@@ -7,6 +7,9 @@ import {
 import { createSession } from "@/services/sessions/create-session";
 import { listSessions } from "@/services/sessions/list-sessions";
 
+// This read can close an expired call and start its evaluation, which runs within this limit.
+export const maxDuration = 120;
+
 export async function POST(req: Request) {
   try {
     const user = await requireUser();

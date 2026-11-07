@@ -80,13 +80,13 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 ### Week 07: Live call screen, part 1
 
-- [ ] Postman collection for all routes
+- [ ] Postman collection for all routes _(`docs/postman/`: collection + local environment, covers every route built so far; never imported into Postman and run)_
 - [ ] Live call page layout (status, countdown, captions, mute, end, mic permission)
 - [ ] Browser voice client (connect, mic streaming, playback, interruptions, captions)
 
 ### Week 08: Live call screen, part 2
 
-- [ ] Evaluation runs after the call ends, with failure status and retry _(`after()` trigger and `failed` status done in Week 6; the `POST /evaluate` retry route is still to do)_
+- [ ] Evaluation runs after the call ends, with failure status and retry _(`after()` trigger, `failed` status and the `POST /evaluate` retry route written; mocked tests only)_
 - [ ] Call page connected to the voice client
 - [ ] Transcript batching and retry queue
 - [ ] One-minute warning and automatic end at zero
@@ -97,7 +97,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 ### Week 09: Reports
 
-- [ ] Report API (returns "evaluating" until ready)
+- [ ] Report API (returns "evaluating" until ready) _(`GET /api/sessions/{id}/report` written with mocked tests)_
 - [ ] Account deletion with full data removal
 - [ ] Report page (score, summary, per-question results, transcript)
 - [ ] Evaluation prompt tuned on real call transcripts
@@ -197,7 +197,6 @@ Tick when answered, and write the answer next to it.
 - [ ] _(future SaaS phase)_ Hosting choice after the semester: VPS with a domain or Vercel
 - [ ] Week 6: cancel `planning`/`ready` sessions older than 24 hours and delete the R2 file in `deleteSession` (TODO in the code)
 - [ ] Run the evaluation prompt on 3 hand-written transcripts and compare with team judgment (Week 6 task for track C)
-- [ ] `POST /api/sessions/{id}/evaluate` retry route and `GET /report` (not built yet)
 - [ ] Late submission: the deadline was 06 Nov 2026. Confirm the proposal is still accepted.
 - [ ] Is Bangla quality better on Gemini Live or OpenAI Realtime? (week 2 test; decides the default `VOICE_PROVIDER`)
 - [ ] Can one Gemini Live call last 20 minutes, or is session resumption needed? (week 2)

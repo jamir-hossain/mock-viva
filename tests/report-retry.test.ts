@@ -1,0 +1,183 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const m = vi.hoisted(() => ({
+  Session: { findOne: vi.fn(), updateOne: vi.fn() },
+  Report: { findOne: vi.fn() },
+  Plan: { findOne: vi.fn() },
+  cleanupSessions: vi.fn(),
+  schedule: vi.fn(),
+}));
+vi.mock("@/models/session", () => ({ Session: m.Session }));
+vi.mock("@/models/report", () => ({ Report: m.Report }));
+vi.mock("@/models/plan", () => ({ Plan: m.Plan }));
+vi.mock("@/lib/db", () => ({ connectDb: vi.fn() }));
+vi.mock("@/services/sessions/cleanup-sessions", () => ({
+  cleanupSessions: m.cleanupSessions,
+}));
+vi.mock("@/services/evaluation/schedule-evaluation", () => ({
+  scheduleEvaluation: m.schedule,
+}));
+
+import { getReport } from "@/services/sessions/get-report";
+import { retryEvaluation } from "@/services/sessions/retry-evaluation";
+
+const ME = "507f1f77bcf86cd799439011";
+const SID = "607f1f77bcf86cd799439012";
+const id = (s: string) => ({ toString: () => s });
+const session = (over = {}) => ({
+  _id: id(SID),
+  userId: id(ME),
+  status: "completed",
+  ...over,
+});
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  m.cleanupSessions.mockResolvedValue([]);
+  m.Session.updateOne.mockResolvedValue({ modifiedCount: 1 });
+});
+
+describe("getReport", () => {
+  const report = {
+    sessionId: id(SID),
+    overallScore: 80,
+    summary: "Good",
+    strengths: ["s"],
+    improvements: ["i"],
+    questionResults: [
+      {
+        questionId: "q1",
+        asked: true,
+        score: 8,
+        coveredPoints: ["a"],
+        missedPoints: ["b"],
+        feedback: "ok",
+      },
+    ],
+    createdAt: new Date("2026-11-10"),
+  };
+  const planLean = (q: unknown[]) => ({
+    select: () => ({ lean: async () => ({ questions: q }) }),
+  });
+
+  it("returns the report with question text but never the expected points", async () => {
+    m.Session.findOne.mockResolvedValue(session());
+    m.Report.findOne.mockResolvedValue(report);
+    m.Plan.findOne.mockReturnValue(
+      planLean([
+        { id: "q1", topic: "Norm", question: "What?", difficulty: "easy" },
+      ]),
+    );
+    const out = await getReport(ME, SID);
+    expect(out.ready).toBe(true);
+    if (!out.ready) return;
+    expect(out.report.questionResults[0]).toMatchObject({
+      topic: "Norm",
+      question: "What?",
+      score: 8,
+      missedPoints: ["b"],
+    });
+    expect(JSON.stringify(out)).not.toMatch(/expectedPoints/);
+    expect(m.Report.findOne).toHaveBeenCalledWith({
+      sessionId: expect.anything(),
+      userId: ME,
+    });
+  });
+
+  it("is not ready while evaluating", async () => {
+    m.Session.findOne.mockResolvedValue(session({ status: "evaluating" }));
+    expect(await getReport(ME, SID)).toEqual({
+      ready: false,
+      status: "evaluating",
+    });
+    expect(m.Report.findOne).not.toHaveBeenCalled();
+  });
+
+  it.each(["failed", "live", "ready", "planning", "cancelled"])(
+    "409 with the status for a %s session",
+    async (status) => {
+      m.Session.findOne.mockResolvedValue(session({ status }));
+      await expect(getReport(ME, SID)).rejects.toMatchObject({
+        status: 409,
+        code: "INVALID_STATUS",
+        fields: { status },
+      });
+    },
+  );
+
+  it("404s for someone else's session, a malformed id, or a missing report", async () => {
+    m.Session.findOne.mockResolvedValue(null);
+    await expect(getReport(ME, SID)).rejects.toMatchObject({ status: 404 });
+    await expect(getReport(ME, "nope")).rejects.toMatchObject({ status: 404 });
+    m.Session.findOne.mockResolvedValue(session());
+    m.Report.findOne.mockResolvedValue(null);
+    await expect(getReport(ME, SID)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("runs the cleanup first and schedules evaluation for sessions it closed", async () => {
+    m.cleanupSessions.mockResolvedValue(["s9"]);
+    m.Session.findOne.mockResolvedValue(session({ status: "evaluating" }));
+    await getReport(ME, SID);
+    expect(m.schedule).toHaveBeenCalledWith(["s9"]);
+  });
+});
+
+describe("retryEvaluation", () => {
+  const failed = (over = {}) =>
+    session({ status: "failed", endedAt: new Date(), ...over });
+
+  it("moves failed -> evaluating, clears the error, and schedules the evaluation", async () => {
+    m.Session.findOne.mockResolvedValue(failed());
+    expect(await retryEvaluation(ME, SID)).toEqual({ status: "evaluating" });
+    expect(m.Session.updateOne).toHaveBeenCalledWith(
+      {
+        _id: expect.anything(),
+        userId: ME,
+        status: "failed",
+        endedAt: { $ne: null },
+      },
+      { status: "evaluating", $unset: { errorMessage: 1 } },
+    );
+    expect(m.schedule).toHaveBeenCalledWith([SID]);
+  });
+
+  it("409s unless the session failed", async () => {
+    for (const status of [
+      "completed",
+      "evaluating",
+      "live",
+      "ready",
+      "cancelled",
+    ]) {
+      m.Session.findOne.mockResolvedValue(session({ status }));
+      await expect(retryEvaluation(ME, SID)).rejects.toMatchObject({
+        status: 409,
+      });
+    }
+    expect(m.schedule).not.toHaveBeenCalled();
+  });
+
+  it("409s for a session that failed during planning (no call to evaluate)", async () => {
+    m.Session.findOne.mockResolvedValue(failed({ endedAt: undefined }));
+    await expect(retryEvaluation(ME, SID)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(m.Session.updateOne).not.toHaveBeenCalled();
+  });
+
+  it("only one of two quick retries wins", async () => {
+    m.Session.findOne.mockResolvedValue(failed());
+    m.Session.updateOne.mockResolvedValue({ modifiedCount: 0 });
+    await expect(retryEvaluation(ME, SID)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(m.schedule).not.toHaveBeenCalled();
+  });
+
+  it("404s for someone else's session", async () => {
+    m.Session.findOne.mockResolvedValue(null);
+    await expect(retryEvaluation(ME, SID)).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+});

@@ -3,6 +3,9 @@ import { toErrorResponse } from "@/lib/errors";
 import { deleteSession } from "@/services/sessions/delete-session";
 import { getSession } from "@/services/sessions/get-session";
 
+// This read can close an expired call and start its evaluation, which runs within this limit.
+export const maxDuration = 120;
+
 type Context = { params: Promise<{ id: string }> };
 
 export async function GET(_req: Request, { params }: Context) {

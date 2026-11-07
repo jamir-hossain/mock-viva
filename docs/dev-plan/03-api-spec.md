@@ -84,6 +84,9 @@ Errors: `UNSUPPORTED_FILE`, `FILE_TOO_LARGE`, `EMPTY_TEXT` (for example, a scann
   - Evaluation runs after the response is sent (Next.js `after()`), so the student is not kept waiting. The report page polls `GET /report` every 3 seconds.
   - Calling `/end` twice is safe; the second call returns the current status.
 
+- **`GET /report`**
+  - `200` with the report when the session is `completed` (question text comes from the plan; expected points are never included), `202 { status: "evaluating" }` while it is being scored. Any other status returns `409 INVALID_STATUS` with `error.fields.status` set to the session status, so the client can tell `failed` (offer "Retry evaluation") from `live` or `cancelled`. Like the other session reads, it first closes expired calls and stuck evaluations.
+- **`POST /evaluate`** only works on a `failed` session that had a call (`endedAt` set), otherwise `INVALID_STATUS`.
 - **`DELETE /api/sessions/{id}`**
   - Refused with `INVALID_STATUS` (409) while the session is `live` or `evaluating`, so no turns or report are written after the delete. The session and everything attached to it are deleted in one transaction.
 - **`POST /cancel`** only works on `ready` sessions (otherwise `INVALID_STATUS`).
