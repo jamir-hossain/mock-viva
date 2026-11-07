@@ -1,0 +1,47 @@
+# Local development: `docker compose up` starts MongoDB and the Next.js dev server.
+# Database only (run the app on your host): `docker compose up -d mongo`
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    # Bound to localhost only: this dev database has no password.
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    working_dir: /app
+    command: sh -c "pnpm install --frozen-lockfile && pnpm dev -H 0.0.0.0"
+    ports:
+      - "3000:3000"
+    # Secrets such as AUTH_SECRET come from .env.local (never committed).
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      # Overrides any MONGODB_URI in .env.local: inside Docker the host is "mongo", not localhost.
+      MONGODB_URI: mongodb://mongo:27017/mocktalk-dev
+      AUTH_TRUST_HOST: "true"
+      WATCHPACK_POLLING: "false"
+    volumes:
+      - .:/app
+      # Keep Linux-built dependencies and build output off the host folder.
+      - node-modules:/app/node_modules
+      - next-cache:/app/.next
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
+  node-modules:
+  next-cache:

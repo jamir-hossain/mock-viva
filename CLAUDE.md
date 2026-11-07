@@ -25,7 +25,9 @@ Next.js (App Router) + TypeScript, Tailwind CSS, MongoDB Atlas + Mongoose, Auth.
 The app is scaffolded (pnpm only). `dev`, `lint`, `typecheck`, `test`, `format`, `db:indexes`, and `db:seed` exist; the rest are still planned.
 
 ```bash
-pnpm dev            # local dev server
+pnpm dev            # local dev server (host)
+docker compose up   # MongoDB + dev server in Docker (app on :3000)
+docker compose up -d mongo  # MongoDB only, app runs on the host
 pnpm format         # Prettier
 pnpm lint           # ESLint
 pnpm typecheck      # tsc --noEmit
