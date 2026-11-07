@@ -30,9 +30,9 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 ### Week 02: Voice spike and design (Milestone M1)
 
-- [ ] Mongoose models for all collections
-- [ ] Shared Zod schemas
-- [ ] Seed script for an admin and a test student
+- [ ] Mongoose models for all collections _(7 core models written with schema tests; `topicProgress` and `disputes` are optional features, not built; not yet checked against a real Atlas database)_
+- [ ] Shared Zod schemas _(enums, ids, transcript turn in `lib/validation/shared.ts`; per-route schemas come with each route)_
+- [ ] Seed script for an admin and a test student _(`pnpm db:seed` written; not run against Atlas yet)_
 - [ ] Static pages from the wireframes, with fake data
 - [ ] Voice test page (`/dev/voice-test`) talking to Gemini Live through our token route
 - [ ] Bangla voice test completed and results written down

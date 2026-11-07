@@ -22,7 +22,7 @@ Next.js (App Router) + TypeScript, Tailwind CSS, MongoDB Atlas + Mongoose, Auth.
 
 ## Commands
 
-The app is scaffolded (pnpm only). `dev`, `lint`, `typecheck`, `test`, and `format` exist; the rest are still planned.
+The app is scaffolded (pnpm only). `dev`, `lint`, `typecheck`, `test`, `format`, `db:indexes`, and `db:seed` exist; the rest are still planned.
 
 ```bash
 pnpm dev            # local dev server
@@ -31,8 +31,8 @@ pnpm lint           # ESLint
 pnpm typecheck      # tsc --noEmit
 pnpm test               # Vitest (unit + API)
 pnpm e2e            # Playwright smoke tests
-pnpm db:indexes     # create MongoDB indexes
-pnpm db:seed-admin  # create the first admin account
+pnpm db:indexes     # sync MongoDB indexes (reads .env.local)
+pnpm db:seed        # create the admin and test student (SEED_* in .env.local)
 ```
 
 Before saying a task is finished, run `lint`, `typecheck`, and `test`, and report the real result.
