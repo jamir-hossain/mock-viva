@@ -1,0 +1,183 @@
+# TRACK.md
+
+MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merged into `main`, and working on the deployed app (see the definition of done in [README.md](../README.md#definition-of-done-for-any-task)). Tasks come from [docs/dev-plan/05-roadmap.md](dev-plan/05-roadmap.md).
+
+**Last updated:** 2026-11-07 (Week 01 code written locally; nothing merged or deployed yet, so no Week 01 box is ticked)
+
+## My Current Progress
+
+### Pre-project: Planning documents
+
+- [x] Choose the project idea (viva + interview practice with live voice)
+- [x] Choose the app name (MockTalk)
+- [x] Write the project proposal ([docs/ProjectProposal.md](ProjectProposal.md))
+- [ ] Export the proposal to PDF, check 4–10 pages, name it `ID1_ID2_ProjectProposal.pdf`, and submit
+- [x] Write the development plan ([docs/dev-plan/](dev-plan/))
+- [x] Add `CLAUDE.md` and `TRACK.md`
+
+### Week 01: Setup (Milestone M0)
+
+- [ ] Assign track owners A, B, C in [README.md](../README.md#team-roles)
+- [ ] Create the Next.js + TypeScript project with ESLint and Prettier _(done locally: moved to `src/app`, Prettier, Vitest added; needs merge)_
+- [ ] Create MongoDB Atlas project with `dev` and `prod` databases
+- [ ] Add the cached database connection (`lib/db.ts`) _(written with unit tests; needs PR merge and a real Atlas check)_
+- [ ] Set up GitHub Actions (lint, type check, test) _(`.github/workflows/ci.yml` written; not run on GitHub yet)_
+- [ ] Connect the repository to Vercel and deploy a "hello" page
+- [ ] Create Figma wireframes for all pages
+- [ ] Set up Tailwind CSS (and shadcn/ui if chosen), app layout, and navigation _(Tailwind, layout and basic nav done locally; shadcn/ui undecided; waits on wireframes)_
+- [ ] Create provider accounts with billing alerts (Google for voice, plus the chosen LLM provider)
+- [ ] Collect 3–4 real study materials as test fixtures
+
+### Week 02: Voice spike and design (Milestone M1)
+
+- [ ] Mongoose models for all collections
+- [ ] Shared Zod schemas
+- [ ] Seed script for an admin and a test student
+- [ ] Static pages from the wireframes, with fake data
+- [ ] Voice test page (`/dev/voice-test`) talking to Gemini Live through our token route
+- [ ] Bangla voice test completed and results written down
+- [ ] 20-minute call test (find connection limits)
+- [ ] Resolve the **(verify)** items in [04-voice-and-ai.md](dev-plan/04-voice-and-ai.md)
+- [ ] Team decision: keep Gemini Live, switch provider, or reduce scope
+
+### Week 03: Auth and accounts
+
+- [ ] Register, login, and logout (Auth.js, bcrypt)
+- [ ] `GET` and `PATCH /api/me`
+- [ ] Route protection for app and admin pages, with role checks
+- [ ] Login and register pages connected to the API
+- [ ] `LlmProvider` interface, `getLlm()`, first LLM adapter, and env startup check
+- [ ] First version of the question plan prompt
+
+### Week 04: Materials
+
+- [ ] Material upload API (PDF, DOCX, pasted text) with size and type limits
+- [ ] Text extraction, cleaning, and section splitting
+- [ ] List, view, edit, and delete material APIs
+- [ ] Upload page, materials list, and material preview pages
+- [ ] Question plan prompt tuned for viva and interview, English and Bangla
+- [ ] Zod validation and retry for plan output
+
+### Week 05: Sessions and plans
+
+- [ ] Create session API with minute check and rate limit
+- [ ] List, view, cancel, and delete session APIs
+- [ ] Session status rules enforced in the service
+- [ ] Monthly usage period reset
+- [ ] New session page (materials, mode, language, duration, minutes left)
+- [ ] Question plan generation connected to session creation
+- [ ] Examiner instructions builder
+- [ ] Recording consent option on the new session page
+- [ ] Gemini voice token creation on the server
+
+### Week 06: Start, turns, end (Milestone M2)
+
+- [ ] `POST /start`, `POST /turns`, `POST /end` routes
+- [ ] Cleanup of expired live sessions
+- [ ] Dashboard with recent sessions and minutes left
+- [ ] History page with filters
+- [ ] Evaluation service and prompt (score calculated in code)
+
+### Week 07: Live call screen, part 1
+
+- [ ] Postman collection for all routes
+- [ ] Live call page layout (status, countdown, captions, mute, end, mic permission)
+- [ ] Browser voice client (connect, mic streaming, playback, interruptions, captions)
+
+### Week 08: Live call screen, part 2
+
+- [ ] Evaluation runs after the call ends, with failure status and retry
+- [ ] Call page connected to the voice client
+- [ ] Transcript batching and retry queue
+- [ ] One-minute warning and automatic end at zero
+- [ ] Reconnect and session resumption (if needed)
+- [ ] OpenAI Realtime voice adapter (`VOICE_PROVIDER=openai`)
+- [ ] Cloudflare R2 buckets and recording upload, complete, and playback routes
+- [ ] Call recording in the browser (mic + examiner audio) and upload after the call
+
+### Week 09: Reports
+
+- [ ] Report API (returns "evaluating" until ready)
+- [ ] Account deletion with full data removal
+- [ ] Report page (score, summary, per-question results, transcript)
+- [ ] Evaluation prompt tuned on real call transcripts
+- [ ] Audio player for the recording on the report page
+- [ ] Recording files deleted with sessions and accounts
+
+### Week 10: Admin and full flow (Milestone M3)
+
+- [ ] Admin APIs (users, allowance, disable, usage summary)
+- [ ] Admin dashboard UI
+- [ ] Loading, empty, and error states across the app
+- [ ] Usage and cost logging per session
+- [ ] Real cost of 10 calls measured
+- [ ] Full flow demo by someone outside the team
+
+### Week 11: Testing
+
+- [ ] Remaining LLM adapters (Claude, OpenAI, Gemini, OpenRouter) tested with the prompt fixtures
+- [ ] API tests for auth, ownership, and status rules
+- [ ] Security checklist completed
+- [ ] Responsive and accessibility pass
+- [ ] Playwright smoke test
+- [ ] Device and network test matrix completed
+- [ ] Usability test with at least 5 classmates
+
+### Week 12: Fixing (Milestone M4)
+
+- [ ] Bugs from week 11 fixed
+- [ ] MVP feature freeze
+- [ ] Known-issues list written
+
+### Week 13: Release
+
+- [ ] Production environment and database configured
+- [ ] Final production deployment
+- [ ] Instructor demo account created
+- [ ] Landing page with privacy note
+- [ ] Project README with setup steps
+
+### Week 14: Demo (Milestone M5)
+
+- [ ] Final report and slides
+- [ ] Demo rehearsed twice on the production URL
+- [ ] Backup demo video recorded
+
+## MVP Features
+
+Tick when the feature is complete end to end.
+
+- [ ] 01: User Registration and Login
+- [ ] 02: Study Material Upload
+- [ ] 03: Mode Selection (Viva and Interview)
+- [ ] 04: Question Plan Generation
+- [ ] 05: Live Voice Conversation
+- [ ] 06: Session Duration and Timer
+- [ ] 07: Language Selection (English and Bangla)
+- [ ] 08: Live Captions
+- [ ] 09: Post-Call Report
+- [ ] 10: Session History
+- [ ] 11: Conversation Recording and Playback
+
+## Optional Features
+
+- [ ] 01: Speaking Metrics
+- [ ] 02: Examiner Personas
+- [ ] 03: Progress Charts
+- [ ] 04: Weak-Topic Review
+- [ ] 05: Score Dispute Button
+- [ ] 06: Downloadable PDF Report
+- [ ] 07: Usage Credits (beyond the MVP minute limit)
+
+## Open Questions
+
+Tick when answered, and write the answer next to it.
+
+- [ ] Team size: the course allows 2 members, the proposal lists 3. Confirm with the instructor.
+- [ ] Late submission: the deadline was 06 Nov 2026. Confirm the proposal is still accepted.
+- [ ] Is Bangla quality better on Gemini Live or OpenAI Realtime? (week 2 test; decides the default `VOICE_PROVIDER`)
+- [ ] Can one Gemini Live call last 20 minutes, or is session resumption needed? (week 2)
+- [ ] Can the voice token keep the examiner instructions hidden from the browser?
+- [ ] Is the name "MockTalk" already used by another product?
+- [ ] Cloudflare R2 free tier, limits, and CORS setup checked
+- [ ] Root README is the plan index; where does the project setup README go? (decide by week 13)

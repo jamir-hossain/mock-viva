@@ -1,0 +1,265 @@
+# 04. Voice and AI
+
+This file covers everything that involves an AI model: turning material into a question plan, running the live call, and scoring it afterwards.
+
+> **Verify provider details before building.** Model names, token options, session limits, and prices change often. Everything marked **(verify)** must be checked against the provider's current documentation during the week 2 voice spike, and the result written into this file.
+
+## Overview of AI calls per session
+
+| Step | Model | When | Rough cost (estimate) |
+|---|---|---|---|
+| Question plan | `LLM_PROVIDER` / `LLM_MODEL` (e.g. Claude Sonnet `claude-sonnet-5-5`) | Session creation | A few cents or less |
+| Live call | `VOICE_PROVIDER` / `VOICE_MODEL`: Gemini Live (about $0.12 per 10 min) or OpenAI Realtime (about $0.16 per 10 min with the mini model, about $0.50 with the flagship), from third-party price trackers **(verify)** | During the call | See left |
+| Evaluation | `LLM_PROVIDER` / `LLM_MODEL` | After the call | A few cents or less |
+| Recording storage | Cloudflare R2 (no AI) | After the call | Very small: about 1–1.5 MB per 5 minutes of audio; check the R2 free tier **(verify)** |
+
+So a 10-minute session should cost roughly $0.15–0.25. Measure the real cost in week 2 and week 11 using the provider dashboards.
+
+## Provider notes
+
+- **Voice:** both Gemini Live and OpenAI Realtime support short-lived client tokens, live transcription, and interruption handling, but option names, session limits, and Bangla quality differ. Fill in the **(verify)** items below separately for each provider, and run the Bangla test on both before choosing the default.
+- **Text:** all four LLM providers must return the same Zod-validated JSON for plans and evaluations. Use each provider's structured-output or JSON mode in its adapter. Run the prompt fixtures against every provider the team enables, since output quality differs.
+
+## Material processing
+
+1. **Upload limit: 4 MB.** Vercel functions reject request bodies above about 4.5 MB **(verify)**, so we cap uploads at 4 MB. Larger files would need direct upload to blob storage, which is out of scope.
+2. **Extract text**
+   - PDF: `pdf-parse` (or `unpdf` if `pdf-parse` has trouble in the serverless runtime).
+   - DOCX: `mammoth` (`extractRawText`).
+   - Pasted text: used as is.
+3. **Clean:** collapse repeated whitespace, remove page numbers and repeated headers or footers where easy, and normalize line breaks.
+4. **Reject empty results.** If a PDF gives fewer than about 200 characters, it is probably scanned images. Return `EMPTY_TEXT` and suggest pasting the text. OCR is out of scope.
+5. **Split into sections:** by headings when the text has them (lines that are short, title-like, or numbered such as `2.3`), otherwise every ~3,000 characters at a paragraph boundary.
+6. **Cap total text at ~200,000 characters** per material and ~300,000 across the materials chosen for one session. This keeps plan generation fast and cheap.
+
+## Question plan generation
+
+**Input to Claude:** mode, language, duration, persona, and the material sections (with headings).
+
+**How many questions:**
+
+| Duration | Viva | Interview |
+|---|---|---|
+| 5 min | 5 | 3 |
+| 10 min | 9 | 6 |
+| 20 min | 16 | 10 |
+
+The examiner may not reach every question; that is fine. Unasked questions are marked `asked: false` in the report and do not lower the score.
+
+**Output:** JSON validated with Zod. Use Claude's structured output or tool use to force the shape, and retry once if validation fails.
+
+```json
+{
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Normalization",
+      "question": "What is normalization, and why do we use it?",
+      "difficulty": "easy",
+      "expectedPoints": [
+        "Organizing tables to reduce redundancy",
+        "Avoiding update, insert, and delete anomalies",
+        "Done through normal forms such as 1NF, 2NF, 3NF"
+      ],
+      "sourceSection": "3.1 Normalization"
+    }
+  ]
+}
+```
+
+**Prompt rules (plan):**
+
+- Use only facts from the provided material. Never invent facts.
+- Order questions from easy to hard, and cover different sections rather than many questions from one section.
+- Write questions in the session language. In Bangla sessions, keep technical terms in English where students normally use them (for example "normalization", "primary key").
+- **Viva mode:** factual and conceptual questions, with at least a third asking "why" or "how".
+- **Interview mode:** using the CV and job description, mix behavioral ("Tell me about a time…"), technical (skills listed in the job description), and CV-based questions. Expected points describe what a strong answer includes (for example a clear situation, action, and result).
+- Each question must be answerable aloud in about 1 minute.
+
+Store the prompt templates in `src/lib/ai/prompts/` as plain TypeScript functions, so they are versioned in git and easy to review.
+
+## Examiner instructions
+
+The instructions given to the live voice model are built from the plan by `buildExaminerInstructions(session, plan)`.
+
+**Template outline:**
+
+```text
+You are a {persona} conducting a {mode} practice session with a university student.
+Speak only in {language}. Keep technical terms in English if the student uses them.
+The session lasts {minutes} minutes.
+
+How to behave:
+- Greet the student in one short sentence, then ask the first question.
+- Ask one question at a time. Keep each turn under 3 sentences.
+- Wait for the student to finish. Do not lecture or give long explanations.
+- If an answer is partly correct, ask one short follow-up about the missing part, then move on.
+- If the student says they don't know, give a one-line hint once, then move on.
+- Never tell the student their score. You may say "okay" or "good" briefly.
+- Stay within the topics below. If the student asks about something else, say it is
+  outside this session's material and return to the questions.
+- When you receive the message "ONE_MINUTE_LEFT", finish the current question, then
+  close politely with a one-sentence recap.
+
+Questions, in order:
+1. [{topic}] {question}
+   Key points to listen for: {expectedPoints}   <-- only if instructions stay server-side
+2. ...
+```
+
+**Keeping expected points private:** The expected points help the examiner ask good follow-ups, but they are effectively the answers. Include them only if the instructions are locked into the token on the server and never sent to the browser **(verify whether Gemini Live ephemeral tokens can lock the system instruction)**. If they can't, send only topics and questions, and rely on the evaluation step for scoring.
+
+**Why not give the examiner the whole material?** It makes every turn slower and more expensive, and the examiner only needs the questions. The full material is used for planning and evaluation.
+
+## Live session lifecycle
+
+### Starting
+
+1. Browser calls `POST /api/sessions/{id}/start`.
+2. Server sets `startedAt` and `expiresAt` and asks the provider for a short-lived token, configured with:
+   - the model from `VOICE_MODEL` **(verify the current real-time model names for Gemini Live and OpenAI Realtime)**,
+   - the examiner instructions,
+   - audio response with the voice and language for the session **(verify how language is set: native-audio models follow the system instruction; others use a language code)**,
+   - input and output **transcription turned on**, so we get text for captions and the transcript **(verify option names)**,
+   - token expiry a little after `expiresAt`, and permission to start only one connection **(verify)**.
+3. Browser requests the microphone (`getUserMedia` with echo cancellation and noise suppression on), connects with the token, and starts streaming audio.
+4. The examiner speaks first.
+
+### During the call
+
+- **Captions:** show partial transcription as it arrives; replace with the final text when a turn ends.
+- **Transcript sync:** the client gives each finished turn an increasing `seq` and sends turns to `POST /turns` every ~10 seconds and when the call ends. Failed batches stay in a queue and are retried.
+- **Interruptions:** handled by the provider. When the provider signals that the examiner was interrupted, stop audio playback immediately.
+- **Status indicator:** connecting, live, reconnecting, ended.
+- **Mute button:** stops sending microphone audio, without ending the call.
+- **Recording indicator:** when the student agreed to recording, a red dot and "Recording" label stay visible during the call.
+
+### Timer and ending
+
+- The countdown is calculated from the server's `expiresAt`, not from when the page loaded.
+- At **60 seconds left**, the client sends `ONE_MINUTE_LEFT` as a text message to the examiner.
+- At **0 seconds**, the client stops the microphone, disconnects, flushes remaining turns, and calls `POST /end` with `time_up`.
+- **Server-side enforcement:**
+  - The token expires shortly after `expiresAt`, so a new connection can't be opened.
+  - `secondsUsed` is always `min(endedAt, expiresAt) - startedAt`, so a client that stays connected longer is not credited extra time.
+  - Turns arriving more than 60 seconds after `expiresAt` are rejected.
+  - Whether the provider also cuts an **already open** connection when the token expires **(verify)**. If it does not, the remaining risk is a modified client talking longer at our cost; acceptable for this project, and noted in the risks.
+- **Cleanup:** any session still `live` more than 2 minutes after `expiresAt` is ended with `disconnected` and sent to evaluation. Run this check at the start of `GET /api/sessions` and `GET /api/sessions/{id}` (no cron needed). Optionally also run a Vercel Cron job every 10 minutes.
+
+### Provider session limits (important for 20-minute calls)
+
+Real-time APIs often limit how long one connection or one audio session can last, and may require "session resumption" or context compression to continue **(verify the current Gemini Live limits; earlier documentation mentioned about 15 minutes for audio-only sessions and shorter limits per connection)**.
+
+Plan for it:
+
+1. During the week 2 spike, run one uninterrupted 20-minute call and note when and how it ends.
+2. If there is a limit below 20 minutes, implement the provider's resumption method in that provider's `client.ts`: store the resumption handle, reconnect automatically, and show "reconnecting" for a second or two.
+3. If resumption is unreliable, limit durations to what works (for example 5 and 10 minutes) and update the proposal's scope with the instructor's agreement.
+
+### Reconnecting after network drops
+
+- On disconnect before time is up: show "Connection lost, reconnecting…", try to resume up to 3 times with short waits.
+- If that fails: end the session with `disconnected`, evaluate what was recorded, and tell the student.
+
+## Conversation recording
+
+Saved only when the student ticks "Save the audio recording" on the new session page (`recordingConsent`).
+
+**What is recorded:** both sides of the call in one file: the student's microphone and the examiner's voice.
+
+**How (in the browser):**
+
+1. Create one `AudioContext` for the call.
+2. Route the examiner's audio through a `GainNode` connected to both the speakers (`ctx.destination`) and a `MediaStreamAudioDestinationNode` (the recording mix).
+3. Connect the microphone (`createMediaStreamSource`) only to the recording mix, not to the speakers. Echo cancellation on the mic keeps the examiner's voice from being recorded twice.
+4. Record the mix with `MediaRecorder`: `audio/webm;codecs=opus` where supported (Chrome, Firefox), otherwise `audio/mp4` (Safari). Check with `MediaRecorder.isTypeSupported()`. Set `audioBitsPerSecond` to about 32,000 (speech quality is fine; about 1.2 MB per 5 minutes).
+5. Collect chunks every few seconds (`start(5000)`). If the voice connection reconnects, keep the same recorder running.
+6. When the call ends, stop the recorder, build one `Blob`, and upload it.
+
+**Upload (after the call, in the background):**
+
+1. `POST /recording/upload-url` with type and size, then `PUT` the file to the signed URL, then `POST /recording/complete`.
+2. Show "Saving recording…" on the end-of-call screen; the report can load at the same time.
+3. Retry the upload up to 3 times. If it still fails, mark it `failed` and tell the student; the transcript and report are unaffected.
+4. Optional improvement: keep the blob in IndexedDB until the upload succeeds, so a closed tab can retry on the next visit.
+
+**Playback:** the report page asks `GET /recording` for a short-lived URL and plays it in an `<audio>` element. Optional: clicking a transcript turn seeks the player to that turn's `startedAtMs`.
+
+**Storage setup:** a private Cloudflare R2 bucket per environment, accessed with the S3-compatible API (`@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner`). The bucket needs a CORS rule allowing `PUT` from our app's origins (localhost, Vercel preview, production) **(verify the current R2 CORS and free-tier details)**.
+
+**Privacy:** the bucket is never public; keys are made by the server; all URLs are signed and short-lived; recordings are deleted with the session or account.
+
+## Language handling
+
+| Setting | Effect |
+|---|---|
+| `en` | Questions, examiner speech, and report in English |
+| `bn` | Questions and examiner speech in Bangla, technical terms in English; report feedback in Bangla with technical terms in English |
+
+The uploaded material may be in English while the session is in Bangla. The plan prompt handles this by writing questions in Bangla based on English material.
+
+If the week 2 test shows Bangla is not usable, keep the Bangla option behind a "Beta" label, or remove it and record why.
+
+## Evaluation
+
+Runs after the call (`services/evaluation.ts`).
+
+**Input to Claude:** the plan (questions with expected points), the full transcript in order, the mode, the language, and the relevant material sections (so the evaluator can accept correct answers worded differently from the expected points).
+
+**Output (Zod-validated JSON):**
+
+```json
+{
+  "overallScore": 72,
+  "summary": "You explained the basics of normalization clearly but were unsure about third normal form.",
+  "strengths": ["Clear definition of normalization", "Good example of an update anomaly"],
+  "improvements": ["Revise the rule for third normal form", "Answer in a structured way: definition, reason, example"],
+  "questionResults": [
+    {
+      "questionId": "q1",
+      "asked": true,
+      "score": 8,
+      "coveredPoints": ["Organizing tables to reduce redundancy", "Avoiding update anomalies"],
+      "missedPoints": ["Done through normal forms such as 1NF, 2NF, 3NF"],
+      "feedback": "Good answer. Mention the normal forms to make it complete."
+    }
+  ]
+}
+```
+
+**Prompt rules (evaluation):**
+
+- Match the transcript to questions, including follow-ups.
+- Give credit for correct answers in the student's own words, or in Bangla.
+- Speech-to-text may contain errors. Do not penalize obvious transcription mistakes; judge the meaning.
+- `overallScore` is the average of asked questions' scores × 10. Calculate this in code from `questionResults`, not by the model, so it is always consistent.
+- Interview mode: also judge structure and relevance of each answer.
+- Feedback must be specific and kind, with at most 2 sentences per question.
+
+**If evaluation fails** (timeout, invalid JSON twice): set status `failed`, keep the transcript, and show a "Retry evaluation" button.
+
+**Function time limit:** evaluation of a 20-minute transcript may take 20–60 seconds. Check the Vercel function maximum duration for our plan **(verify)** and set `maxDuration` on the route accordingly.
+
+## Speaking metrics (optional feature)
+
+Calculated in code from the student's turns, no AI needed:
+
+- **Words per minute:** student words ÷ student speaking time.
+- **Filler words:** count from a list (`um`, `uh`, `like`, `you know`, `actually`, and Bangla fillers such as `মানে`, `ইয়ে`). Treat as approximate, because transcription often drops fillers.
+- **Long pauses:** gaps of more than 5 seconds between the end of an examiner turn and the start of the student's answer.
+
+## Cost and usage controls
+
+- Every user has a monthly allowance (default 60 minutes). The period resets when `now > periodStart + 1 month` (checked whenever usage is read; no cron needed).
+- `POST /api/sessions` and `/start` both refuse if remaining minutes are less than the chosen duration.
+- Rate limits: 10 session creations per hour per user; 20 uploads per hour per user.
+- Set billing alerts on every provider account the team uses (for example at $10 and $25).
+- Log for every session: provider, model, `secondsUsed`, and Claude token counts for plan and evaluation. The admin usage page reads these.
+
+## Prompt quality checklist
+
+Keep a folder `tests/fixtures/materials/` with 3–4 real study materials (one CV + job description). Before changing any prompt:
+
+1. Generate plans for each fixture and read them.
+2. Run a recorded or typed transcript through evaluation and compare with a team member's own judgment.
+3. Note the change and the result in the pull request.

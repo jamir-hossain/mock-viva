@@ -1,3 +1,243 @@
+Guidance for AI coding assistants (and humans) working in this repository. Read this first, then the relevant plan file.
+
+## Project
+
+**MockTalk**: students upload study material (PDF, DOCX, text), start a timed live voice call (5, 10, or 20 minutes) with an AI examiner in English or Bangla, and get a scored report afterwards. Modes: **viva** and **interview**.
+
+| Read this                                                                                | For                                                                                          |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [docs/ProjectProposal.md](docs/ProjectProposal.md)                                       | What we promised (scope, features, requirements). Do not add scope beyond it without asking. |
+| [README.md](README.md)                                                                   | Key decisions, team tracks, milestones, definition of done                                   |
+| [docs/dev-plan/01-architecture.md](docs/dev-plan/01-architecture.md)                     | Components, live-call sequence, folder structure, `VoiceProvider` interface, env vars        |
+| [docs/dev-plan/02-data-model.md](docs/dev-plan/02-data-model.md)                         | Collections, fields, indexes, session status machine                                         |
+| [docs/dev-plan/03-api-spec.md](docs/dev-plan/03-api-spec.md)                             | Every route, its rules and error codes                                                       |
+| [docs/dev-plan/04-voice-and-ai.md](docs/dev-plan/04-voice-and-ai.md)                     | Prompts, JSON output shapes, call lifecycle, cost controls                                   |
+| [docs/dev-plan/05-roadmap.md](docs/dev-plan/05-roadmap.md)                               | Week-by-week tasks and the cut list                                                          |
+| [docs/dev-plan/06-quality-and-deployment.md](docs/dev-plan/06-quality-and-deployment.md) | Testing, security checklist, deployment                                                      |
+| [TRACK.md](docs/TRACK.md)                                                                | Progress checklist. **Update it after every work session.**                                  |
+
+## Stack
+
+Next.js (App Router) + TypeScript, Tailwind CSS, MongoDB Atlas + Mongoose, Auth.js (credentials), Zod, selectable AI providers (voice: Gemini Live or OpenAI Realtime; text: Claude, OpenAI, Gemini, or OpenRouter), Cloudflare R2 (audio recordings), Vitest, Playwright, Vercel.
+
+## Commands
+
+The app is not scaffolded yet. These are the planned scripts; update this section when `package.json` exists.
+
+```bash
+npm run dev            # local dev server
+npm run lint           # ESLint
+npm run typecheck      # tsc --noEmit
+npm test               # Vitest (unit + API)
+npm run e2e            # Playwright smoke tests
+npm run db:indexes     # create MongoDB indexes
+npm run db:seed-admin  # create the first admin account
+```
+
+Before saying a task is finished, run `lint`, `typecheck`, and `test`, and report the real result.
+
+## Hard rules
+
+1. **No secrets in code or in the browser.** Keys come from `process.env` in server code only. Never prefix a secret with `NEXT_PUBLIC_`. Never commit `.env.local`. Add every new variable to `.env.example` (empty value).
+2. **Every API route checks auth, and ownership for any ID.** Another user's document returns **404**, not 403. Admin routes check `role === "admin"`.
+3. **Validate all input and all AI JSON output with Zod** before using or saving it.
+4. **The server owns time and usage.** Use server timestamps for `startedAt`, `expiresAt`, `endedAt`, and `secondsUsed = min(endedAt, expiresAt) - startedAt`. The browser countdown is display only.
+5. **Audio recordings are private.** Record only with the student's consent. Store files only in Cloudflare R2 (never MongoDB or a public URL), serve them through short-lived signed links after an ownership check, and delete them with the session or account. Never send a plan's `expectedPoints` to the browser.
+6. **Stay in scope.** If a task needs something outside the proposal or the plan, stop and ask.
+7. **Use Context7 MCP for up-to-date documentation.** Before writing code that uses a library, framework, SDK, or service API, fetch current docs with Context7 (`resolve-library-id`, then `query-docs`, one topic per query). Never guess model names, options, limits, or prices; resolve **(verify)** items in the plan from the docs. If Context7 is unavailable, use the official docs and say so.
+8. **Delegate long-running work to a background sub-agent and keep working.** Hand off long, self-contained parts (wide searches, full test runs, doc research, many similar files) with a complete prompt. The main session continues the other parts of the request, then checks and integrates the sub-agent's result when it reports back. Don't delegate small tasks, don't let both edit the same files, and don't treat the result as verified before checking it.
+
+## Folder layout
+
+```
+src/
+  app/            # pages and route handlers only; keep them thin
+    api/          # route handlers (see 03-api-spec.md)
+  components/     # React components (UI only, no data access)
+  lib/
+    db.ts         # cached Mongoose connection
+    auth.ts       # Auth.js config and helpers
+    errors.ts     # ApiError + toErrorResponse()
+    validation/   # Zod schemas shared by client and server
+    ai/           # getLlm(), providers/, prompts/, output schemas
+    voice/        # VoiceProvider types and provider folders
+    storage.ts    # Cloudflare R2: signed upload and playback URLs, delete
+  models/         # Mongoose models
+  services/       # business logic (materials, planning, sessions, evaluation, usage)
+tests/            # Vitest; fixtures in tests/fixtures/
+e2e/              # Playwright
+scripts/          # db and prompt-testing scripts
+```
+
+## Critical Patterns
+
+These show the intended shape. Check current Next.js, Auth.js, and Mongoose docs (Context7) for exact APIs before copying.
+
+### Use Service Functions for Business Logic
+
+Route handlers only authenticate, validate, call one service function, and return the result. All business logic lives in services.
+
+```ts
+// Zod schema defines the input shape (shared by client and server)
+// src/lib/validation/materials.ts
+export const updateMaterialSchema = z.object({
+  title: z.string().trim().min(1).max(120).optional(),
+  text: z.string().min(1).max(200_000).optional(),
+});
+export type UpdateMaterialInput = z.infer<typeof updateMaterialSchema>;
+```
+
+```ts
+// ✅ Correct: dedicated service function taking typed input
+// src/services/materials/update-material.ts
+export async function updateMaterial(
+  userId: string,
+  materialId: string,
+  input: UpdateMaterialInput,
+): Promise<MaterialDto> {
+  await connectDb();
+  const material = await Material.findOne({ _id: materialId, userId });
+  if (!material) throw new ApiError(404, "NOT_FOUND", "Material not found");
+
+  if (input.title) material.title = input.title;
+  if (input.text) {
+    material.text = input.text;
+    material.sections = splitIntoSections(input.text);
+  }
+
+  await material.save();
+  return toMaterialDto(material);
+}
+```
+
+```ts
+// Route handler uses the service
+// src/app/api/materials/[id]/route.ts
+export async function PATCH(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const user = await requireUser();
+    const { id } = await params;
+    const input = updateMaterialSchema.parse(await req.json());
+
+    return Response.json(await updateMaterial(user.id, id, input));
+  } catch (err) {
+    return toErrorResponse(err);
+  }
+}
+```
+
+```ts
+// ❌ Wrong: business logic and database calls inside the route handler
+export async function PATCH(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const body = await req.json(); // not validated
+  await connectDb();
+  const material = await Material.findById((await params).id);
+  material.title = body.title; // no ownership check, no DTO
+  material.sections = body.text.split("\n\n");
+  await material.save();
+  return Response.json(material); // leaks the raw Mongoose document
+}
+```
+
+- Name services with verbs: `updateMaterial`, `createSession`, `endSession`, `evaluateSession`
+- Location: `src/services/{context}/`
+  - e.g. `src/services/materials/update-material.ts`
+- Pair each service with a Zod schema and inferred type (`updateMaterialSchema`, `UpdateMaterialInput`) in `src/lib/validation/{context}.ts`, so inputs are explicit and typed
+- Services return DTOs (`toMaterialDto`), never raw Mongoose documents
+
+---
+
+### Put Ownership in the Query
+
+Check ownership inside the database query, so another user's document is simply "not found".
+
+```ts
+// ✅ Correct: ownership is part of the query, returns 404 for other users
+const session = await Session.findOne({ _id: sessionId, userId });
+if (!session) throw new ApiError(404, "NOT_FOUND", "Session not found");
+```
+
+```ts
+// ❌ Wrong: loads any user's document, then compares (easy to forget, reveals that the ID exists)
+const session = await Session.findById(sessionId);
+if (session.userId.toString() !== userId)
+  throw new ApiError(403, "FORBIDDEN", "Not yours");
+```
+
+---
+
+### Avoid Deeply Nested If-Else Statements
+
+Avoid deeply nested `if` blocks (3+ levels). Use early returns to flatten the code.
+
+```ts
+// ✅ Correct: early returns
+export async function startSession(userId: string, sessionId: string) {
+  const session = await getOwnedSession(userId, sessionId);
+
+  if (session.status !== "ready") {
+    throw new ApiError(409, "INVALID_STATUS", "Session cannot be started");
+  }
+
+  if (!(await hasMinutesFor(userId, session.durationSec))) {
+    throw new ApiError(402, "NO_MINUTES_LEFT", "Not enough minutes left");
+  }
+
+  return beginLiveCall(session);
+}
+```
+
+```ts
+// ❌ Wrong: deep nesting
+export async function startSession(userId: string, sessionId: string) {
+  const session = await getOwnedSession(userId, sessionId);
+  if (session.status === "ready") {
+    if (await hasMinutesFor(userId, session.durationSec)) {
+      if (session.materialIds.length > 0) {
+        // 3+ levels deep - unacceptable
+      }
+    }
+  }
+}
+```
+
+**Tips for flattening nested code:**
+
+- Use early returns (or `throw`) to exit as soon as possible
+- Extract complex conditions into well-named boolean variables or helper functions (`hasMinutesFor`)
+- Move nested logic into separate small functions
+- Check the most specific or exceptional cases first
+
+---
+
+## Models, AI, and UI
+
+- Models: one file per model, `timestamps: true`, indexes in the schema. Return plain DTOs; never return `passwordHash`.
+- AI: make every text AI call through `getLlm()` (`src/lib/ai/llm.ts`) and every voice call through `getVoiceProvider()`; never import a provider SDK elsewhere. Voice providers: `gemini`, `openai`. Text providers: `claude`, `openai`, `gemini`, `openrouter`, chosen in `.env`; prompts live in `src/lib/ai/prompts/`; calculate `overallScore` in code. Tests use fake AI and voice providers, never real ones.
+- UI: Server Components by default, `"use client"` only for interactivity; every async view has loading, empty, and error states.
+
+## Style
+
+TypeScript `strict`, no unexplained `any`. Named exports, kebab-case file names, PascalCase components, `@/` imports. Comments explain _why_.
+
+## Testing
+
+Each new service function and route gets tests for success and its error cases (401, 404, 400, 409 where relevant).
+
+## Git
+
+Commit only when asked. Never push or open pull requests without the team's approval.
+
+## Tracking work
+
+After each work session, update [TRACK.md](docs/TRACK.md): tick (`- [x]`) only items that are fully done (merged, tests passing, working on the deployment), add newly found tasks and questions as unchecked items, and update **Last updated**. Never tick an unfinished item.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

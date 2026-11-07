@@ -1,0 +1,7 @@
+node_modules
+.next
+.context
+pnpm-lock.yaml
+public
+docs
+*.md
