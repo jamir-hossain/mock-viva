@@ -4,16 +4,24 @@ services:
   mongo:
     image: mongo:8
     restart: unless-stopped
+    # A single-node replica set, because MongoDB transactions (CLAUDE.md rule 9) need one.
+    command: ["--replSet", "rs0", "--bind_ip_all"]
     # Bound to localhost only: this dev database has no password.
     ports:
       - "127.0.0.1:27017:27017"
     volumes:
       - mongo-data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      # Initiates the replica set on first start; later starts just report it is up.
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status().ok } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}).ok }"
       interval: 5s
-      timeout: 5s
-      retries: 10
+      timeout: 10s
+      retries: 20
 
   app:
     build:
@@ -29,7 +37,7 @@ services:
         required: false
     environment:
       # Overrides any MONGODB_URI in .env.local: inside Docker the host is "mongo", not localhost.
-      MONGODB_URI: mongodb://mongo:27017/mocktalk-dev
+      MONGODB_URI: mongodb://mongo:27017/mocktalk-dev?replicaSet=rs0
       AUTH_TRUST_HOST: "true"
       WATCHPACK_POLLING: "false"
     volumes:
