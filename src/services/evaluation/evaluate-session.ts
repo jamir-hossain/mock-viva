@@ -1,0 +1,164 @@
+import { getLlm } from "@/lib/ai/llm";
+import { buildEvaluationPrompt } from "@/lib/ai/prompts/evaluation";
+import {
+  evaluationOutputSchema,
+  type EvaluationOutput,
+} from "@/lib/ai/schemas";
+import { connectDb, withTransaction } from "@/lib/db";
+import { Material } from "@/models/material";
+import { Plan } from "@/models/plan";
+import { Report } from "@/models/report";
+import { Session } from "@/models/session";
+import { Turn } from "@/models/turn";
+import { calculateOverallScore } from "./calculate-score";
+
+type PlanQuestion = {
+  id: string;
+  topic: string;
+  question: string;
+  expectedPoints: string[];
+  sourceSection?: string | null;
+};
+
+// Scores a call that has ended (status `evaluating`) and saves the report. It never throws: it runs
+// in the background after the response, so a failure marks the session `failed` and the student
+// can press "Retry evaluation".
+export async function evaluateSession(sessionId: string): Promise<void> {
+  try {
+    await connectDb();
+    const session = await Session.findOne({
+      _id: sessionId,
+      status: "evaluating",
+    });
+    if (!session) return; // already handled, or not ready for evaluation
+
+    const plan = await Plan.findOne({ sessionId: session._id });
+    if (!plan) throw new Error("Session has no plan");
+    const turns = await Turn.find({ sessionId: session._id }).sort({ seq: 1 });
+    const questions: PlanQuestion[] = plan.questions;
+
+    const hasAnswers = turns.some((t) => t.speaker === "student");
+    const evaluated = hasAnswers
+      ? await askModel(session, questions, turns)
+      : noAnswersResult(questions);
+
+    const questionResults = normalizeResults(evaluated.output, questions);
+    const overallScore = calculateOverallScore(questionResults);
+
+    // The report and the status change are saved together.
+    await withTransaction(async (tx) => {
+      await Report.create(
+        [
+          {
+            sessionId: session._id,
+            userId: session.userId,
+            overallScore,
+            summary: evaluated.output.summary,
+            strengths: evaluated.output.strengths,
+            improvements: evaluated.output.improvements,
+            questionResults,
+            ...evaluated.meta,
+          },
+        ],
+        { session: tx },
+      );
+      const done = await Session.updateOne(
+        { _id: session._id, status: "evaluating" },
+        { status: "completed" },
+        { session: tx },
+      );
+      // For example the cleanup already marked it failed: save nothing.
+      if (done.modifiedCount !== 1)
+        throw new Error("Session is no longer evaluating");
+    });
+  } catch (err) {
+    // Log the reason on the server only; the transcript and material are never logged.
+    console.error(
+      "[evaluation] failed for session",
+      sessionId,
+      (err as Error).message,
+    );
+    await Session.updateOne(
+      { _id: sessionId, status: "evaluating" },
+      { status: "failed", errorMessage: "Evaluation failed" },
+    ).catch(() => {});
+  }
+}
+
+async function askModel(
+  session: InstanceType<typeof Session>,
+  questions: PlanQuestion[],
+  turns: { seq: number; speaker: "examiner" | "student"; text: string }[],
+) {
+  const materials = await Material.find({
+    _id: { $in: session.materialIds },
+    userId: session.userId,
+  });
+  const { system, prompt } = buildEvaluationPrompt({
+    mode: session.mode,
+    language: session.language,
+    questions: questions.map((q) => ({
+      ...q,
+      sourceSection: q.sourceSection ?? undefined,
+    })),
+    turns,
+    materials: materials.map((m) => ({
+      title: m.title,
+      sections: m.sections.map((s) => ({ heading: s.heading, text: s.text })),
+    })),
+  });
+  const llm = getLlm();
+  const { data, usage } = await llm.generateJson({
+    system,
+    prompt,
+    schema: evaluationOutputSchema,
+  });
+  return {
+    output: data,
+    meta: {
+      llmProvider: llm.name,
+      model: llm.model,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+    },
+  };
+}
+
+// The student never spoke (for example the call dropped at once): nothing to judge, so no AI call.
+function noAnswersResult(questions: PlanQuestion[]) {
+  const output: EvaluationOutput = {
+    summary:
+      "No answers were recorded in this session, so it could not be scored.",
+    strengths: [],
+    improvements: ["Try again and answer the examiner's questions aloud."],
+    questionResults: questions.map((q) => ({
+      questionId: q.id,
+      asked: false,
+      score: 0,
+      coveredPoints: [],
+      missedPoints: [],
+      feedback: "",
+    })),
+  };
+  return { output, meta: { model: "none" } };
+}
+
+// Keeps one result per planned question, in plan order. Unknown ids from the model are dropped, and
+// a question that was not asked carries no score or feedback.
+function normalizeResults(output: EvaluationOutput, questions: PlanQuestion[]) {
+  const byId = new Map(output.questionResults.map((r) => [r.questionId, r]));
+  return questions.map((q) => {
+    const result = byId.get(q.id);
+    if (!result || !result.asked) {
+      return {
+        questionId: q.id,
+        asked: false,
+        score: 0,
+        coveredPoints: [],
+        missedPoints: [],
+        feedback: "",
+      };
+    }
+    return result;
+  });
+}

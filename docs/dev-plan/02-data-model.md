@@ -134,7 +134,8 @@ The exact JSON schema and prompt are in [04-voice-and-ai.md](04-voice-and-ai.md#
 | `improvements` | string[] | Concrete next steps |
 | `questionResults` | array | One per question actually asked (see below) |
 | `speakingMetrics` | object | Optional feature: `wordsPerMinute`, `fillerWordCount`, `longPauseCount` |
-| `model` | string | Claude model used |
+| `llmProvider`, `model` | string | Provider and model used, so results can be compared later (`model` is `none` when no answers were recorded) |
+| `inputTokens`, `outputTokens` | number | Token counts of the evaluation call, for cost reports |
 
 Each question result: `questionId`, `asked` (boolean), `score` (0–10), `coveredPoints` (string[]), `missedPoints` (string[]), `feedback` (string).
 

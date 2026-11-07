@@ -41,7 +41,11 @@ const reportSchema = new Schema(
         { _id: false },
       ),
     },
+    llmProvider: { type: String },
     model: { type: String, required: true },
+    // Token counts of the evaluation call, for cost reports.
+    inputTokens: { type: Number },
+    outputTokens: { type: Number },
   },
   { timestamps: true },
 );

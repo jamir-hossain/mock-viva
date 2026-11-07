@@ -56,3 +56,23 @@ export function parseLlmEnv(
   );
   throw new Error(`Invalid LLM configuration:\n${lines.join("\n")}`);
 }
+
+// The live-voice settings only, checked when a call starts.
+const voiceEnvSchema = envSchema.pick({
+  VOICE_PROVIDER: true,
+  VOICE_API_KEY: true,
+  VOICE_MODEL: true,
+});
+export type VoiceEnv = z.infer<typeof voiceEnvSchema>;
+
+export function parseVoiceEnv(
+  source: Record<string, string | undefined>,
+): VoiceEnv {
+  const result = voiceEnvSchema.safeParse(source);
+  if (result.success) return result.data;
+
+  const lines = result.error.issues.map(
+    (i) => `  - ${i.path.join(".")}: ${i.message}`,
+  );
+  throw new Error(`Invalid voice configuration:\n${lines.join("\n")}`);
+}

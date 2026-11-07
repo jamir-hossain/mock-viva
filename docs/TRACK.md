@@ -68,15 +68,15 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 - [ ] Question plan generation connected to session creation _(tested with a fake LLM; not run against a real model)_
 - [ ] Examiner instructions builder _(`lib/ai/prompts/examiner.ts`, expected points left out by default)_
 - [ ] Recording consent option on the new session page
-- [ ] Gemini voice token creation on the server _(not started; needs Gemini Live docs and a key, and decides whether instructions can stay server-side)_
+- [ ] Gemini voice token creation on the server _(written from the Gemini docs with a mocked SDK; never called with a real key; whether the browser can read the locked instructions is unverified, so expected points stay out)_
 
 ### Week 06: Start, turns, end (Milestone M2)
 
-- [ ] `POST /start`, `POST /turns`, `POST /end` routes
-- [ ] Cleanup of expired live sessions
+- [ ] `POST /start`, `POST /turns`, `POST /end` routes _(written; mocked tests for success, 401, 400, 404, 409, 402 and races; never run against a real Mongo replica set, Gemini or a browser)_
+- [ ] Cleanup of expired live sessions _(lazy, run at the start of `GET /api/sessions` and `GET /api/sessions/{id}`; also closes stale planning/ready and stuck evaluating sessions)_
 - [ ] Dashboard with recent sessions and minutes left
 - [ ] History page with filters
-- [ ] Evaluation service and prompt (score calculated in code)
+- [ ] Evaluation service and prompt (score calculated in code) _(written and tested with a fake LLM; not yet compared with team judgment on hand-written transcripts, which the roadmap asks for)_
 
 ### Week 07: Live call screen, part 1
 
@@ -86,7 +86,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 ### Week 08: Live call screen, part 2
 
-- [ ] Evaluation runs after the call ends, with failure status and retry
+- [ ] Evaluation runs after the call ends, with failure status and retry _(`after()` trigger and `failed` status done in Week 6; the `POST /evaluate` retry route is still to do)_
 - [ ] Call page connected to the voice client
 - [ ] Transcript batching and retry queue
 - [ ] One-minute warning and automatic end at zero
@@ -196,6 +196,8 @@ Tick when answered, and write the answer next to it.
 - [ ] _(future SaaS phase)_ Final plan prices and limits, yearly billing, free trial, refund policy, tax handling, failed-payment grace period
 - [ ] _(future SaaS phase)_ Hosting choice after the semester: VPS with a domain or Vercel
 - [ ] Week 6: cancel `planning`/`ready` sessions older than 24 hours and delete the R2 file in `deleteSession` (TODO in the code)
+- [ ] Run the evaluation prompt on 3 hand-written transcripts and compare with team judgment (Week 6 task for track C)
+- [ ] `POST /api/sessions/{id}/evaluate` retry route and `GET /report` (not built yet)
 - [ ] Late submission: the deadline was 06 Nov 2026. Confirm the proposal is still accepted.
 - [ ] Is Bangla quality better on Gemini Live or OpenAI Realtime? (week 2 test; decides the default `VOICE_PROVIDER`)
 - [ ] Can one Gemini Live call last 20 minutes, or is session resumption needed? (week 2)

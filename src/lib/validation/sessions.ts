@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   durationSecSchema,
+  transcriptTurnSchema,
   languageSchema,
   modeSchema,
   objectIdSchema,
@@ -37,3 +38,25 @@ export const listSessionsQuerySchema = z.object({
   cursor: objectIdSchema.optional(),
 });
 export type ListSessionsQuery = z.infer<typeof listSessionsQuerySchema>;
+
+export const MAX_TURNS_PER_BATCH = 50;
+
+export const saveTurnsSchema = z.object({
+  turns: z
+    .array(
+      transcriptTurnSchema.refine((t) => t.endedAtMs >= t.startedAtMs, {
+        message: "endedAtMs must not be before startedAtMs",
+      }),
+    )
+    .min(1)
+    .max(
+      MAX_TURNS_PER_BATCH,
+      `Send at most ${MAX_TURNS_PER_BATCH} turns at a time`,
+    ),
+});
+export type SaveTurnsInput = z.infer<typeof saveTurnsSchema>;
+
+export const endSessionSchema = z.object({
+  reason: z.enum(["student_ended", "time_up", "disconnected"]),
+});
+export type EndSessionInput = z.infer<typeof endSessionSchema>;

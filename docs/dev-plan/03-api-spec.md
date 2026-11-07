@@ -77,7 +77,7 @@ Errors: `UNSUPPORTED_FILE`, `FILE_TOO_LARGE`, `EMPTY_TEXT` (for example, a scann
   - Checks minutes again, sets `startedAt` and `expiresAt` from **server time**, then creates the voice token.
   - The examiner's expected answers (`expectedPoints`) should not reach the browser, where a student could read them in developer tools. Lock the instructions into the token on the server if the provider supports it; otherwise leave the expected points out of the instructions. See [04-voice-and-ai.md](04-voice-and-ai.md#examiner-instructions).
 - **`POST /turns`**
-  - Only allowed while `live`, or within 60 seconds after `expiresAt` (late batches).
+  - Only allowed while the session is `live` or `evaluating`, and only until 60 seconds after `expiresAt` (late batches arrive after `/end` at the time limit).
   - Duplicate `seq` values are ignored (unique index), so the client can safely retry.
 - **`POST /end`**
   - Allowed when `live`. Sets `endedAt = min(now, expiresAt)`, calculates `secondsUsed`, adds it to the user's usage, and starts evaluation.

@@ -2,6 +2,8 @@ import { connectDb } from "@/lib/db";
 import type { ListSessionsQuery } from "@/lib/validation/sessions";
 import { Report } from "@/models/report";
 import { Session } from "@/models/session";
+import { scheduleEvaluation } from "@/services/evaluation/schedule-evaluation";
+import { cleanupSessions } from "./cleanup-sessions";
 import { toSessionSummaryDto } from "./session-dto";
 
 export async function listSessions(
@@ -9,6 +11,7 @@ export async function listSessions(
   { status, limit, cursor }: ListSessionsQuery,
 ) {
   await connectDb();
+  scheduleEvaluation(await cleanupSessions(userId));
   // Ownership is in the query. One extra row tells us whether another page exists.
   const rows = await Session.find({
     userId,

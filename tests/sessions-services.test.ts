@@ -16,6 +16,8 @@ const m = vi.hoisted(() => ({
   Recording: { deleteMany: vi.fn() },
   generateJson: vi.fn(),
   assertMinutesFor: vi.fn(),
+  cleanupSessions: vi.fn(),
+  scheduleEvaluation: vi.fn(),
 }));
 vi.mock("@/models/session", () => ({ Session: m.Session }));
 vi.mock("@/models/material", () => ({ Material: m.Material }));
@@ -31,6 +33,12 @@ vi.mock("@/lib/db", () => ({
 }));
 vi.mock("@/lib/ai/llm", () => ({
   getLlm: () => ({ model: "test-model", generateJson: m.generateJson }),
+}));
+vi.mock("@/services/sessions/cleanup-sessions", () => ({
+  cleanupSessions: m.cleanupSessions,
+}));
+vi.mock("@/services/evaluation/schedule-evaluation", () => ({
+  scheduleEvaluation: m.scheduleEvaluation,
 }));
 vi.mock("@/services/usage/assert-minutes-for", () => ({
   assertMinutesFor: m.assertMinutesFor,
@@ -94,6 +102,7 @@ beforeEach(() => {
   m.Session.create.mockImplementation(async (d) => ({ _id: id(SID), ...d }));
   m.Session.updateOne.mockResolvedValue({ modifiedCount: 1 });
   m.generateJson.mockResolvedValue(planOut);
+  m.cleanupSessions.mockResolvedValue([]);
 });
 
 describe("createSession", () => {
@@ -232,6 +241,16 @@ describe("getSession", () => {
       { id: "807f1f77bcf86cd799439014", title: null, deleted: true },
     ]);
     expect(JSON.stringify(out)).not.toMatch(/expectedPoints/);
+  });
+});
+
+describe("cleanup on read", () => {
+  it("runs the cleanup first and schedules evaluation for the sessions it closed", async () => {
+    m.cleanupSessions.mockResolvedValue(["s9"]);
+    m.Session.findOne.mockResolvedValue(null);
+    await expect(getSession(ME, SID)).rejects.toMatchObject({ status: 404 });
+    expect(m.cleanupSessions).toHaveBeenCalledWith(ME);
+    expect(m.scheduleEvaluation).toHaveBeenCalledWith(["s9"]);
   });
 });
 

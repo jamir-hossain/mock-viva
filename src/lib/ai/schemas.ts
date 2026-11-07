@@ -15,3 +15,22 @@ export const planOutputSchema = z.object({
   questions: z.array(planQuestionSchema).min(1),
 });
 export type PlanOutput = z.infer<typeof planOutputSchema>;
+
+export const questionResultSchema = z.object({
+  questionId: z.string(),
+  asked: z.boolean(),
+  score: z.number().min(0).max(10),
+  coveredPoints: z.array(z.string()),
+  missedPoints: z.array(z.string()),
+  feedback: z.string(),
+});
+export type QuestionResult = z.infer<typeof questionResultSchema>;
+
+// overallScore is deliberately not here: it is calculated in code from the question scores.
+export const evaluationOutputSchema = z.object({
+  summary: z.string(),
+  strengths: z.array(z.string()),
+  improvements: z.array(z.string()),
+  questionResults: z.array(questionResultSchema),
+});
+export type EvaluationOutput = z.infer<typeof evaluationOutputSchema>;

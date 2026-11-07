@@ -144,7 +144,7 @@ Questions, in order:
   - `secondsUsed` is always `min(endedAt, expiresAt) - startedAt`, so a client that stays connected longer is not credited extra time.
   - Turns arriving more than 60 seconds after `expiresAt` are rejected.
   - Whether the provider also cuts an **already open** connection when the token expires **(verify)**. If it does not, the remaining risk is a modified client talking longer at our cost; acceptable for this project, and noted in the risks.
-- **Cleanup:** any session still `live` more than 2 minutes after `expiresAt` is ended with `disconnected` and sent to evaluation. Run this check at the start of `GET /api/sessions` and `GET /api/sessions/{id}` (no cron needed). Optionally also run a Vercel Cron job every 10 minutes.
+- **Cleanup:** any session still `live` more than 2 minutes after `expiresAt` is ended with `disconnected` and sent to evaluation. Run this check at the start of `GET /api/sessions` and `GET /api/sessions/{id}`, for the logged-in user's own sessions (no cron needed). The same check also closes other stale sessions: a `ready` session older than 24 hours becomes `cancelled`, a `planning` session older than 24 hours becomes `failed` (the status rules do not allow `planning` -> `cancelled`), and a session stuck in `evaluating` for more than 5 minutes becomes `failed`, so the student can press "Retry evaluation". A cron job is optional and not needed for the semester demo.
 
 ### Provider session limits (important for 20-minute calls)
 
@@ -236,7 +236,9 @@ Runs after the call (`services/evaluation.ts`).
 - Interview mode: also judge structure and relevance of each answer.
 - Feedback must be specific and kind, with at most 2 sentences per question.
 
-**If evaluation fails** (timeout, invalid JSON twice): set status `failed`, keep the transcript, and show a "Retry evaluation" button.
+**If evaluation fails** (timeout, invalid JSON twice): set status `failed`, keep the transcript, and show a "Retry evaluation" button. If the student gave no answers at all, no AI call is made: the report is saved with score 0 and a short note.
+
+**How it starts:** `POST /end` calls `after()` (Next.js) to run `evaluateSession` once the response is sent. `after()` runs within the route's maximum duration, and it works the same on a self-hosted Node server.
 
 **Function time limit:** evaluation of a 20-minute transcript may take 20–60 seconds. Check the Vercel function maximum duration for our plan **(verify)** and set `maxDuration` on the route accordingly.
 
