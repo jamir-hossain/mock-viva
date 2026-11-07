@@ -2,6 +2,9 @@ import { z } from "zod";
 
 export type ApiErrorCode =
   | "VALIDATION_ERROR"
+  | "UNSUPPORTED_FILE"
+  | "FILE_TOO_LARGE"
+  | "EMPTY_TEXT"
   | "UNAUTHENTICATED"
   | "FORBIDDEN"
   | "ACCOUNT_DISABLED"
