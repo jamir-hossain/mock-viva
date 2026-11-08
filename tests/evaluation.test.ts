@@ -35,7 +35,10 @@ import {
   relevantSections,
 } from "@/lib/ai/prompts/evaluation";
 import { calculateOverallScore } from "@/services/evaluation/calculate-score";
-import { evaluateSession } from "@/services/evaluation/evaluate-session";
+import {
+  evaluateSession,
+  maxScoreFor,
+} from "@/services/evaluation/evaluate-session";
 import { runEvaluations } from "@/services/evaluation/run-evaluations";
 
 describe("calculateOverallScore", () => {
@@ -432,6 +435,19 @@ describe("evaluation prompt rules against invented credit", () => {
   });
 });
 
+describe("maxScoreFor", () => {
+  it("allows the share of covered points plus 2, never above 10", () => {
+    expect(maxScoreFor(0, 2)).toBe(2);
+    expect(maxScoreFor(1, 1)).toBe(7);
+    expect(maxScoreFor(1, 3)).toBe(5);
+    expect(maxScoreFor(2, 0)).toBe(10);
+    expect(maxScoreFor(3, 1)).toBe(10);
+  });
+  it("enforces nothing when there are no points to compare with", () => {
+    expect(maxScoreFor(0, 0)).toBe(10);
+  });
+});
+
 describe("evaluateSession: consistency of scores and transcript noise", () => {
   const SID = "607f1f77bcf86cd799439012";
   const id = (s: string) => ({ toString: () => s });
@@ -512,6 +528,45 @@ describe("evaluateSession: consistency of scores and transcript noise", () => {
       saved.questionResults.map((r: { score: number }) => r.score),
     ).toEqual([2, 6]);
     expect(saved.overallScore).toBe(40); // (2 + 6) / 2 x 10
+  });
+
+  it("a score cannot be higher than the covered points justify: half covered scores at most 7", async () => {
+    m.Turn.find.mockReturnValue(
+      sorted([
+        {
+          seq: 0,
+          speaker: "examiner",
+          text: "প্রশ্ন",
+          startedAtMs: 0,
+          endedAtMs: 500,
+        },
+        {
+          seq: 1,
+          speaker: "student",
+          text: "ভেক্টর হলো একটি তীর",
+          startedAtMs: 1000,
+          endedAtMs: 4000,
+        },
+      ]),
+    );
+    m.generateJson.mockResolvedValue({
+      data: {
+        summary: "s",
+        strengths: [],
+        improvements: [],
+        // the real call: "covered 1 of 2" scored 8
+        questionResults: [
+          { ...answer("q1", 8, ["a"]), missedPoints: ["b"] },
+          answer("q2", 9, ["c", "d"]),
+        ],
+      },
+      usage: { inputTokens: 1, outputTokens: 1 },
+    });
+    await evaluateSession(SID);
+    const saved = m.Report.create.mock.calls[0][0][0];
+    expect(
+      saved.questionResults.map((r: { score: number }) => r.score),
+    ).toEqual([7, 9]);
   });
 
   it("leaves transcript noise out of the prompt and out of the metrics, but keeps real answers", async () => {

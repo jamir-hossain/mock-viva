@@ -23,8 +23,16 @@ type PlanQuestion = {
   sourceSection?: string | null;
 };
 
-// The highest score an answer can get when none of the expected points was covered.
-export const MAX_SCORE_WITHOUT_COVERED_POINTS = 2;
+// The model sometimes gives a high score while listing only some of the expected points as covered (a
+// real call: "covered 1 of 2" scored 8, and "covered nothing" scored 6 and 7). A score cannot be higher
+// than the share of covered points justifies, plus a little room for the quality of the answer.
+const SCORE_SLACK = 2;
+
+export function maxScoreFor(covered: number, missed: number): number {
+  const total = covered + missed;
+  if (total === 0) return 10; // no points to compare with: nothing to enforce
+  return Math.min(10, Math.round((covered / total) * 10) + SCORE_SLACK);
+}
 
 // Scores a call that has ended (status `evaluating`) and saves the report. It never throws: it runs
 // in the background after the response, so a failure marks the session `failed` and the student
@@ -179,12 +187,10 @@ function normalizeResults(output: EvaluationOutput, questions: PlanQuestion[]) {
         feedback: "",
       };
     }
-    // The model sometimes scores a question 6 or 7 while listing nothing the student covered (for
-    // example credit for "listening"). With no covered point the answer earns at most a small score.
-    const score =
-      result.coveredPoints.length === 0
-        ? Math.min(result.score, MAX_SCORE_WITHOUT_COVERED_POINTS)
-        : result.score;
+    const score = Math.min(
+      result.score,
+      maxScoreFor(result.coveredPoints.length, result.missedPoints.length),
+    );
     return { ...result, score };
   });
 }

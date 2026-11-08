@@ -7,6 +7,7 @@ import {
   int16ToBase64,
 } from "../audio";
 import { START_NUDGE } from "../messages";
+import { SpeechActivityTracker } from "../speech-activity";
 import { CallRecorder } from "../recorder";
 import { TurnAssembler } from "../turn-assembler";
 import type {
@@ -51,10 +52,14 @@ export function createGeminiClient(): VoiceProviderClient {
   ) => void = () => {};
   let statusHandler: (status: VoiceStatus) => void = () => {};
 
+  // The transcript of an answer arrives after the student stopped talking, so when they really spoke is
+  // measured from the microphone level instead.
+  const activity = new SpeechActivityTracker();
   const assembler = new TurnAssembler(
     () => Date.now() - startMs,
     (turn) => turnHandler(turn),
     (speaker, text) => captionHandler(speaker, text),
+    () => activity.takeWindow(),
   );
 
   function playChunk(base64: string) {
@@ -178,6 +183,7 @@ export function createGeminiClient(): VoiceProviderClient {
       micNode = new AudioWorkletNode(inputCtx, WORKLET_NAME);
       micNode.port.onmessage = (event: MessageEvent<Float32Array>) => {
         if (muted || closed || !session) return;
+        activity.feed(event.data, Date.now() - startMs);
         session.sendRealtimeInput({
           audio: {
             data: int16ToBase64(floatToInt16(event.data)),

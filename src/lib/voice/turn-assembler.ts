@@ -1,3 +1,4 @@
+import type { SpeechWindow } from "./speech-activity";
 import type { TranscriptTurn } from "./types";
 
 type Speaker = TranscriptTurn["speaker"];
@@ -19,6 +20,9 @@ export class TurnAssembler {
     private now: () => number, // ms since the call started
     private onTurn: (turn: FinishedTurn) => void,
     private onPartial: (speaker: Speaker, text: string) => void,
+    // When the student really spoke, if the browser can tell (see speech-activity.ts). Without it a
+    // student turn is stamped with the moment its transcript arrived, which is after they finished.
+    private studentSpeech?: () => SpeechWindow | null,
   ) {}
 
   input(text: string) {
@@ -55,6 +59,8 @@ export class TurnAssembler {
   private finish() {
     const turn = this.current;
     this.current = null;
+    // Taken for every student turn, even one that turns out empty, so its speech never leaks into the next turn.
+    const spoken = turn?.speaker === "student" ? this.studentSpeech?.() : null;
     const text = turn?.text.trim();
     if (!turn || !text) return;
     this.onTurn({
@@ -62,8 +68,10 @@ export class TurnAssembler {
       speaker: turn.speaker,
       // The server limits a turn to 4,000 characters; a longer one is cut rather than rejected.
       text: text.slice(0, 4000),
-      startedAtMs: turn.startedAtMs,
-      endedAtMs: Math.max(turn.startedAtMs, this.lastActivityMs),
+      startedAtMs: spoken?.startMs ?? turn.startedAtMs,
+      endedAtMs: spoken
+        ? Math.max(spoken.startMs, spoken.endMs)
+        : Math.max(turn.startedAtMs, this.lastActivityMs),
     });
   }
 }
