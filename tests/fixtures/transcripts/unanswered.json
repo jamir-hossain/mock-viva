@@ -1,0 +1,23 @@
+[
+  {
+    "seq": 0,
+    "speaker": "examiner",
+    "text": "Hello! What is the primary purpose of database normalization?",
+    "startedAtMs": 0,
+    "endedAtMs": 4000
+  },
+  {
+    "seq": 1,
+    "speaker": "student",
+    "text": "Normalization organizes tables so that data is not repeated. That reduces redundancy and it avoids update, insert and delete anomalies.",
+    "startedAtMs": 5000,
+    "endedAtMs": 9000
+  },
+  {
+    "seq": 2,
+    "speaker": "examiner",
+    "text": "Good. How can you tell if a table is in first normal form?",
+    "startedAtMs": 10000,
+    "endedAtMs": 14000
+  }
+]

@@ -20,6 +20,7 @@ export function RegisterForm() {
       <Input
         id="name"
         label="Name"
+        defaultValue={state.values?.name}
         autoComplete="name"
         required
         error={fields.name}
@@ -27,6 +28,7 @@ export function RegisterForm() {
       <Input
         id="email"
         label="Email"
+        defaultValue={state.values?.email}
         type="email"
         autoComplete="email"
         required

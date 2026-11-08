@@ -319,3 +319,23 @@ describe("toPromptQuestions with real Mongoose documents", () => {
     ).toBeUndefined();
   });
 });
+
+describe("evaluation prompt rules against invented credit", () => {
+  const { prompt } = buildEvaluationPrompt({
+    mode: "viva",
+    language: "en",
+    questions: [
+      { id: "q1", topic: "t", question: "?", expectedPoints: ["a", "b"] },
+    ],
+    turns: [{ seq: 0, speaker: "examiner", text: "?" }],
+    materials: [],
+  });
+
+  it("tells the model an unanswered question is not asked, and to credit only the student's own words", () => {
+    expect(prompt).toMatch(/call ended before the student answered/);
+    expect(prompt).toMatch(
+      /Never fill in an answer from the expected points or the material/,
+    );
+    expect(prompt).toMatch(/only the examiner said/);
+  });
+});

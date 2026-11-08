@@ -23,7 +23,7 @@ Next.js (App Router) + TypeScript, Tailwind CSS, MongoDB (local Docker; Atlas op
 
 ## Commands
 
-The app is scaffolded (pnpm only). `dev`, `lint`, `typecheck`, `test`, `format`, `db:indexes`, and `db:seed` exist; the rest are still planned.
+The app is scaffolded (pnpm only). `dev`, `lint`, `typecheck`, `test`, `format`, `e2e`, `e2e:ai`, `ai:plan`, `ai:eval`, `db:indexes`, and `db:seed` exist.
 
 ```bash
 pnpm dev            # local dev server (host)
@@ -33,7 +33,10 @@ pnpm format         # Prettier
 pnpm lint           # ESLint
 pnpm typecheck      # tsc --noEmit
 pnpm test               # Vitest (unit + API)
-pnpm e2e            # Playwright smoke tests
+pnpm e2e            # Playwright browser tests (the app and database must be running; E2E_BASE_URL if not :3000)
+pnpm e2e:ai         # the real-AI call test (costs a few cents; needs real keys in .env.local; E2E_FAKE_MIC_WAV=file.wav makes the "student" speak)
+pnpm ai:plan <file> # try the question-plan prompt on a real model
+pnpm ai:eval <json> # try the evaluation prompt on a transcript
 pnpm db:indexes     # sync MongoDB indexes (reads .env.local)
 pnpm db:seed        # create the admin and test student (SEED_* in .env.local)
 ```

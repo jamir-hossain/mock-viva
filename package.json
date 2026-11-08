@@ -14,7 +14,9 @@
     "db:indexes": "node --env-file-if-exists=.env.local --import tsx scripts/create-indexes.ts",
     "db:seed": "node --env-file-if-exists=.env.local --import tsx scripts/seed.ts",
     "ai:plan": "node --env-file-if-exists=.env.local --import tsx scripts/try-plan.ts",
-    "ai:eval": "node --env-file-if-exists=.env.local --import tsx scripts/try-evaluation.ts"
+    "ai:eval": "node --env-file-if-exists=.env.local --import tsx scripts/try-evaluation.ts",
+    "e2e": "playwright test",
+    "e2e:ai": "E2E_REAL_AI=1 playwright test e2e/call.spec.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",
@@ -30,6 +32,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.0",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^22.20.5",
     "@types/react": "^19",

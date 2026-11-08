@@ -15,6 +15,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       authorize: async (raw) => {
         const parsed = loginSchema.safeParse(raw);
         if (!parsed.success) return null;
+        // null for every kind of failure, so the answer never says whether the email exists.
         return verifyCredentials(parsed.data);
       },
     }),
