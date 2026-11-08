@@ -76,3 +76,33 @@ export function parseVoiceEnv(
   );
   throw new Error(`Invalid voice configuration:\n${lines.join("\n")}`);
 }
+
+// Cloudflare R2, for call recordings. R2_ENDPOINT is the S3 API address (it contains the account id).
+// R2_DEFAULT_REGION and R2_PUBLIC_URL are deliberately not read: R2 only uses the region "auto", and
+// recordings are private, so there is no public URL to use.
+const storageEnvSchema = z
+  .object({
+    // Either the account id (the Cloudflare address is built from it) or a full R2_ENDPOINT.
+    R2_ACCOUNT_ID: z.string().trim().optional(),
+    R2_ENDPOINT: z.string().trim().optional(),
+    R2_ACCESS_KEY_ID: required("R2_ACCESS_KEY_ID"),
+    R2_SECRET_ACCESS_KEY: required("R2_SECRET_ACCESS_KEY"),
+    R2_BUCKET: required("R2_BUCKET"),
+  })
+  .refine((v) => Boolean(v.R2_ACCOUNT_ID || v.R2_ENDPOINT), {
+    path: ["R2_ENDPOINT"],
+    message: "set R2_ENDPOINT (or R2_ACCOUNT_ID)",
+  });
+export type StorageEnv = z.infer<typeof storageEnvSchema>;
+
+export function parseStorageEnv(
+  source: Record<string, string | undefined>,
+): StorageEnv {
+  const result = storageEnvSchema.safeParse(source);
+  if (result.success) return result.data;
+
+  const lines = result.error.issues.map(
+    (i) => `  - ${i.path.join(".")}: ${i.message}`,
+  );
+  throw new Error(`Invalid storage configuration:\n${lines.join("\n")}`);
+}

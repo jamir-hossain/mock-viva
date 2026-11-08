@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, Card } from "@/components/ui/feedback";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
+import { RecordingPlayer } from "./recording-player";
 
 type QuestionResult = {
   questionId: string;
@@ -23,6 +24,7 @@ type Report = {
   strengths: string[];
   improvements: string[];
   questionResults: QuestionResult[];
+  recordingAvailable: boolean;
 };
 type State =
   | { kind: "loading" }
@@ -160,6 +162,8 @@ export function ReportView({ id }: { id: string }) {
       </div>
 
       <p>{report.summary}</p>
+
+      {report.recordingAvailable ? <RecordingPlayer id={id} /> : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>

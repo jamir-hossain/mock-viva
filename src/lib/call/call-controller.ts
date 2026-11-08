@@ -1,5 +1,6 @@
 import { ONE_MINUTE_MESSAGE } from "@/lib/voice/messages";
 import type {
+  RecordingResult,
   TranscriptTurn,
   VoiceProviderClient,
   VoiceStatus,
@@ -19,6 +20,8 @@ export type CallState = {
   message: string | null; // an error or notice for the student
   unsavedTurns: number;
   endReason: EndReason | null;
+  // off: the student did not agree; on: recording; saving: uploading after the call; saved / failed
+  recording: "off" | "on" | "saving" | "saved" | "failed";
 };
 
 export type StartResult = {
@@ -35,6 +38,8 @@ export type CallApi = {
   // Transient problems (network, 5xx) must throw instead, so the batch is kept and retried.
   saveTurns(sessionId: string, turns: Turn[]): Promise<"ok" | "rejected">;
   end(sessionId: string, reason: EndReason): Promise<void>;
+  // Upload link, upload, confirm. Throws on any problem so the controller can retry.
+  uploadRecording(sessionId: string, recording: RecordingResult): Promise<void>;
 };
 
 export type CallDeps = {
@@ -42,6 +47,8 @@ export type CallDeps = {
   api: CallApi;
   requestMic: () => Promise<void>;
   createVoice: (provider: string) => Promise<VoiceProviderClient>;
+  // True only if the student ticked "Save the audio recording" for this session.
+  recordingConsent?: boolean;
   now?: () => number;
 };
 
@@ -63,6 +70,7 @@ export class CallController {
     message: null,
     unsavedTurns: 0,
     endReason: null,
+    recording: "off",
   };
   private listeners = new Set<() => void>();
   private voice?: VoiceProviderClient;
@@ -129,6 +137,10 @@ export class CallController {
       voice.onStatus((status) => this.onConnection(status));
       await voice.prepare();
       await voice.connect(started.token, started.connectOptions);
+      if (this.deps.recordingConsent) {
+        voice.startRecording();
+        this.set({ recording: "on" });
+      }
     } catch {
       // The session already started on the server, so close it instead of leaving it running.
       await this.end(
@@ -148,12 +160,20 @@ export class CallController {
     this.stopTimers();
     this.set({ phase: "ending", endReason: reason, message });
 
+    // The recorder stops first: disconnecting closes the audio it is reading.
+    const recording =
+      this.state.recording === "on"
+        ? await this.voice?.stopRecording().catch(() => null)
+        : null;
     await this.voice?.disconnect().catch(() => {}); // also closes the turn being spoken
     await this.flush(FINAL_ATTEMPTS);
 
     for (let attempt = 1; attempt <= FINAL_ATTEMPTS; attempt++) {
       try {
         await this.deps.api.end(this.deps.sessionId, reason);
+        // The server only takes the recording once the call has ended, so it goes up now. The screen
+        // waits for it, because leaving the page would cancel the upload.
+        await this.saveRecording(recording ?? null);
         return this.set({ phase: "ended" });
       } catch {
         if (attempt < FINAL_ATTEMPTS) await sleep(500 * attempt);
@@ -170,6 +190,23 @@ export class CallController {
   dispose() {
     this.stopTimers();
     void this.voice?.disconnect().catch(() => {});
+  }
+
+  private async saveRecording(recording: RecordingResult | null) {
+    if (this.state.recording !== "on") return;
+    if (!recording) return this.set({ recording: "failed" });
+
+    this.set({ recording: "saving" });
+    for (let attempt = 1; attempt <= FINAL_ATTEMPTS; attempt++) {
+      try {
+        await this.deps.api.uploadRecording(this.deps.sessionId, recording);
+        return this.set({ recording: "saved" });
+      } catch {
+        if (attempt < FINAL_ATTEMPTS) await sleep(1000 * attempt);
+      }
+    }
+    // The report does not depend on the audio, so this is a notice, not a failure of the call.
+    this.set({ recording: "failed" });
   }
 
   private onConnection(status: VoiceStatus) {

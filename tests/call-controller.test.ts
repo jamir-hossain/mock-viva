@@ -6,6 +6,7 @@ import {
 } from "@/lib/call/call-controller";
 import { ONE_MINUTE_MESSAGE } from "@/lib/voice/messages";
 import type {
+  RecordingResult,
   TranscriptTurn,
   VoiceProviderClient,
   VoiceStatus,
@@ -18,11 +19,23 @@ class FakeVoice implements VoiceProviderClient {
   captionHandler: (s: TranscriptTurn["speaker"], t: string) => void = () => {};
   statusHandler: (s: VoiceStatus) => void = () => {};
   pendingOnDisconnect: Turn[] = [];
+  recordingResult: RecordingResult | null = {
+    blob: new Blob(["audio"]),
+    mimeType: "audio/webm",
+    durationSec: 12,
+  };
+  order: string[] = [];
+  startRecording = vi.fn();
+  stopRecording = vi.fn(async () => {
+    this.order.push("stopRecording");
+    return this.recordingResult;
+  });
   prepare = vi.fn(async () => {});
   connect = vi.fn(async () => {});
   sendText = vi.fn();
   setMuted = vi.fn();
   disconnect = vi.fn(async () => {
+    this.order.push("disconnect");
     // A real client closes the turn being spoken when it disconnects.
     this.pendingOnDisconnect.forEach((t) => this.turnHandler(t));
   });
@@ -53,7 +66,13 @@ const started = (over: Partial<StartResult> = {}): StartResult => ({
   ...over,
 });
 
-function setup(opts: { start?: StartResult | Error; micError?: boolean } = {}) {
+function setup(
+  opts: {
+    start?: StartResult | Error;
+    micError?: boolean;
+    recordingConsent?: boolean;
+  } = {},
+) {
   const voice = new FakeVoice();
   const calls: string[] = [];
   const api = {
@@ -68,6 +87,11 @@ function setup(opts: { start?: StartResult | Error; micError?: boolean } = {}) {
     }),
     end: vi.fn(async () => {
       calls.push("end");
+      voice.order.push("end");
+    }),
+    uploadRecording: vi.fn<CallApi["uploadRecording"]>(async () => {
+      calls.push("upload");
+      voice.order.push("upload");
     }),
   } satisfies CallApi;
   const createVoice = vi.fn(async () => voice);
@@ -79,6 +103,7 @@ function setup(opts: { start?: StartResult | Error; micError?: boolean } = {}) {
     api,
     createVoice,
     requestMic,
+    recordingConsent: opts.recordingConsent,
   });
   return { controller, voice, api, createVoice, requestMic, calls };
 }
@@ -389,5 +414,125 @@ describe("other controls", () => {
     await vi.advanceTimersByTimeAsync(400_000);
     expect(s.api.end).not.toHaveBeenCalled();
     expect(s.voice.disconnect).toHaveBeenCalled();
+  });
+});
+
+describe("call recording", () => {
+  it("does not record without consent: nothing is started, uploaded or shown", async () => {
+    const s = setup();
+    await live(s);
+    expect(s.voice.startRecording).not.toHaveBeenCalled();
+    expect(s.controller.getState().recording).toBe("off");
+    await s.controller.end("student_ended");
+    expect(s.voice.stopRecording).not.toHaveBeenCalled();
+    expect(s.api.uploadRecording).not.toHaveBeenCalled();
+  });
+
+  it("starts recording once connected, and shows that it is on", async () => {
+    const s = setup({ recordingConsent: true });
+    await live(s);
+    expect(s.voice.startRecording).toHaveBeenCalledTimes(1);
+    expect(s.controller.getState().recording).toBe("on");
+  });
+
+  it("stops the recorder before disconnecting, ends the call, then uploads, and only then is finished", async () => {
+    const s = setup({ recordingConsent: true });
+    await live(s);
+    await s.controller.end("student_ended");
+    expect(s.voice.order).toEqual([
+      "stopRecording",
+      "disconnect",
+      "end",
+      "upload",
+    ]);
+    expect(s.api.uploadRecording).toHaveBeenCalledWith(
+      "s1",
+      s.voice.recordingResult,
+    );
+    expect(s.controller.getState()).toMatchObject({
+      phase: "ended",
+      recording: "saved",
+    });
+  });
+
+  it("is not finished while the upload is still running (the screen waits for it)", async () => {
+    const s = setup({ recordingConsent: true });
+    let finishUpload!: () => void;
+    s.api.uploadRecording.mockImplementation(
+      () => new Promise<void>((resolve) => (finishUpload = resolve)),
+    );
+    await live(s);
+    const done = s.controller.end("student_ended");
+    await vi.advanceTimersByTimeAsync(100);
+    expect(s.controller.getState()).toMatchObject({
+      phase: "ending",
+      recording: "saving",
+    });
+    finishUpload();
+    await done;
+    expect(s.controller.getState()).toMatchObject({
+      phase: "ended",
+      recording: "saved",
+    });
+  });
+
+  it("retries a failed upload and succeeds on the next try", async () => {
+    const s = setup({ recordingConsent: true });
+    s.api.uploadRecording
+      .mockRejectedValueOnce(new Error("network"))
+      .mockRejectedValueOnce(new Error("network"));
+    await live(s);
+    const done = s.controller.end("student_ended");
+    await vi.advanceTimersByTimeAsync(10_000);
+    await done;
+    expect(s.api.uploadRecording).toHaveBeenCalledTimes(3);
+    expect(s.controller.getState().recording).toBe("saved");
+  });
+
+  it("gives up after three tries without failing the call: the report does not need the audio", async () => {
+    const s = setup({ recordingConsent: true });
+    s.api.uploadRecording.mockRejectedValue(new Error("down"));
+    await live(s);
+    const done = s.controller.end("student_ended");
+    await vi.advanceTimersByTimeAsync(10_000);
+    await done;
+    expect(s.api.uploadRecording).toHaveBeenCalledTimes(3);
+    expect(s.controller.getState()).toMatchObject({
+      phase: "ended",
+      recording: "failed",
+    });
+    expect(s.api.end).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a failed recording when the browser could not record anything", async () => {
+    const s = setup({ recordingConsent: true });
+    s.voice.recordingResult = null;
+    await live(s);
+    await s.controller.end("student_ended");
+    expect(s.api.uploadRecording).not.toHaveBeenCalled();
+    expect(s.controller.getState()).toMatchObject({
+      phase: "ended",
+      recording: "failed",
+    });
+  });
+
+  it("does not try to upload if the server never confirmed the end of the call", async () => {
+    const s = setup({ recordingConsent: true });
+    s.api.end.mockRejectedValue(new Error("down"));
+    await live(s);
+    const done = s.controller.end("student_ended");
+    await vi.advanceTimersByTimeAsync(5_000);
+    await done;
+    expect(s.api.uploadRecording).not.toHaveBeenCalled();
+    expect(s.controller.getState().phase).toBe("error");
+  });
+
+  it("still saves the recording when the connection is lost mid-call", async () => {
+    const s = setup({ recordingConsent: true });
+    await live(s);
+    s.voice.statusHandler("closed");
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(s.api.end).toHaveBeenCalledWith("s1", "disconnected");
+    expect(s.api.uploadRecording).toHaveBeenCalledTimes(1);
   });
 });

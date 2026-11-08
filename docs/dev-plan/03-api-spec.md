@@ -85,7 +85,7 @@ Errors: `UNSUPPORTED_FILE`, `FILE_TOO_LARGE`, `EMPTY_TEXT` (for example, a scann
   - Calling `/end` twice is safe; the second call returns the current status.
 
 - **`GET /report`**
-  - `200` with the report when the session is `completed` (question text comes from the plan; expected points are never included), `202 { status: "evaluating" }` while it is being scored. Any other status returns `409 INVALID_STATUS` with `error.fields.status` set to the session status, so the client can tell `failed` (offer "Retry evaluation") from `live` or `cancelled`. Like the other session reads, it first closes expired calls and stuck evaluations.
+  - `200` with the report when the session is `completed` (it also says `recordingAvailable`, so the page only asks for the audio when there is some) (question text comes from the plan; expected points are never included), `202 { status: "evaluating" }` while it is being scored. Any other status returns `409 INVALID_STATUS` with `error.fields.status` set to the session status, so the client can tell `failed` (offer "Retry evaluation") from `live` or `cancelled`. Like the other session reads, it first closes expired calls and stuck evaluations.
 - **`POST /evaluate`** only works on a `failed` session that had a call (`endedAt` set), otherwise `INVALID_STATUS`.
 - **`DELETE /api/sessions/{id}`**
   - Refused with `INVALID_STATUS` (409) while the session is `live` or `evaluating`, so no turns or report are written after the delete. The session and everything attached to it are deleted in one transaction.
@@ -93,9 +93,9 @@ Errors: `UNSUPPORTED_FILE`, `FILE_TOO_LARGE`, `EMPTY_TEXT` (for example, a scann
 
 ### Rules for the recording routes
 
-- `upload-url` is allowed only when the session has `recordingConsent: true` and status is `evaluating` or `completed`, and only once per session (otherwise `INVALID_STATUS`).
+- `upload-url` is allowed only when the session has `recordingConsent: true` and status is `evaluating` or `completed`. It answers `INVALID_STATUS` once the recording is `available`; while it is still `pending`, `failed` or `missing` a new link is issued for the same file, so a dropped upload can be retried. `503 STORAGE_UNAVAILABLE` if R2 is not configured.
 - It checks `mimeType` (`audio/webm` or `audio/mp4`) and `sizeBytes` (up to `MAX_RECORDING_MB`, otherwise `FILE_TOO_LARGE`), creates the storage key on the server, saves a `pending` recording, and returns a signed PUT URL valid for about 10 minutes.
-- `complete` checks that the file really exists in R2 and its size matches, then sets status `available`.
+- `complete` checks that the file really exists in R2 and its size matches, then sets status `available`. If no file arrived it stays `pending` (retry); if the size is wrong or over `MAX_RECORDING_MB` the file is deleted and the status becomes `failed`. The 24-hour cleanup deletes the file of any upload still `pending` after 24 hours and marks it `missing`.
 - `GET /recording` returns `404` until the recording is `available`. The playback URL is valid for about 5 minutes; the report page requests a new one when needed.
 
 ## Admin

@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   Session: { findOne: vi.fn(), updateOne: vi.fn() },
   Report: { findOne: vi.fn() },
+  Recording: { findOne: vi.fn() },
   Plan: { findOne: vi.fn() },
   cleanupSessions: vi.fn(),
   schedule: vi.fn(),
 }));
 vi.mock("@/models/session", () => ({ Session: m.Session }));
 vi.mock("@/models/report", () => ({ Report: m.Report }));
+vi.mock("@/models/recording", () => ({ Recording: m.Recording }));
 vi.mock("@/models/plan", () => ({ Plan: m.Plan }));
 vi.mock("@/lib/db", () => ({ connectDb: vi.fn() }));
 vi.mock("@/services/sessions/cleanup-sessions", () => ({
@@ -34,6 +36,9 @@ const session = (over = {}) => ({
 beforeEach(() => {
   vi.resetAllMocks();
   m.cleanupSessions.mockResolvedValue([]);
+  m.Recording.findOne.mockReturnValue({
+    select: () => ({ lean: async () => null }),
+  });
   m.Session.updateOne.mockResolvedValue({ modifiedCount: 1 });
 });
 
@@ -81,6 +86,27 @@ describe("getReport", () => {
     expect(m.Report.findOne).toHaveBeenCalledWith({
       sessionId: expect.anything(),
       userId: ME,
+    });
+  });
+
+  it("says whether a recording is available, so the page does not ask for one that is not there", async () => {
+    m.Session.findOne.mockResolvedValue(session());
+    m.Report.findOne.mockResolvedValue(report);
+    m.Plan.findOne.mockReturnValue(planLean([]));
+    const without = await getReport(ME, SID);
+    expect(without.ready && without.report.recordingAvailable).toBe(false);
+
+    m.Recording.findOne.mockReturnValue({
+      select: () => ({ lean: async () => ({ _id: id("r1") }) }),
+    });
+    const withRecording = await getReport(ME, SID);
+    expect(withRecording.ready && withRecording.report.recordingAvailable).toBe(
+      true,
+    );
+    expect(m.Recording.findOne).toHaveBeenLastCalledWith({
+      sessionId: expect.anything(),
+      userId: ME,
+      status: "available",
     });
   });
 

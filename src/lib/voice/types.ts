@@ -33,6 +33,13 @@ export interface TranscriptTurn {
   endedAtMs: number;
 }
 
+// One compressed audio file of the whole call: the student's microphone and the examiner's voice mixed.
+export interface RecordingResult {
+  blob: Blob;
+  mimeType: "audio/webm" | "audio/mp4"; // the types the server accepts, without codec details
+  durationSec: number;
+}
+
 export type VoiceStatus =
   "connecting" | "live" | "reconnecting" | "closed" | "error";
 
@@ -51,6 +58,10 @@ export interface VoiceProviderClient {
     handler: (speaker: TranscriptTurn["speaker"], text: string) => void,
   ): void;
   onStatus(handler: (status: VoiceStatus) => void): void;
+  // Only called when the student agreed to recording. stopRecording() returns null if the browser
+  // cannot record; call it before disconnect().
+  startRecording(): void;
+  stopRecording(): Promise<RecordingResult | null>;
   sendText(text: string): void; // e.g. the one-minute notice
   setMuted(muted: boolean): void;
   disconnect(): Promise<void>;

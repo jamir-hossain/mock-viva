@@ -36,6 +36,7 @@ async function CallContent({ params }: { params: Params }) {
       mode={session.mode}
       language={session.language}
       durationSec={session.durationSec}
+      recordingConsent={session.recordingConsent}
     />
   );
 }

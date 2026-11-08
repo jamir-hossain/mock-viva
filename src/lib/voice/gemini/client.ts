@@ -7,6 +7,7 @@ import {
   int16ToBase64,
 } from "../audio";
 import { START_NUDGE } from "../messages";
+import { CallRecorder } from "../recorder";
 import { TurnAssembler } from "../turn-assembler";
 import type {
   TranscriptTurn,
@@ -36,6 +37,8 @@ export function createGeminiClient(): VoiceProviderClient {
   let micNode: AudioWorkletNode | undefined;
   let session: Session | undefined;
   let nextPlayTime = 0;
+  let examinerTap: MediaStreamAudioDestinationNode | undefined;
+  let recorder: CallRecorder | null = null;
   let muted = false;
   let closed = false;
   let startMs = 0;
@@ -66,6 +69,8 @@ export function createGeminiClient(): VoiceProviderClient {
     const source = outputCtx.createBufferSource();
     source.buffer = buffer;
     source.connect(outputCtx.destination);
+    // A second copy of the examiner's voice for the recording (the speakers are unchanged).
+    if (examinerTap) source.connect(examinerTap);
     // Chunks are queued back to back so the speech is continuous.
     nextPlayTime = Math.max(nextPlayTime, outputCtx.currentTime);
     source.start(nextPlayTime);
@@ -126,6 +131,7 @@ export function createGeminiClient(): VoiceProviderClient {
       });
       inputCtx = new AudioContext({ sampleRate: INPUT_SAMPLE_RATE });
       outputCtx = new AudioContext({ sampleRate: OUTPUT_SAMPLE_RATE });
+      examinerTap = outputCtx.createMediaStreamDestination();
       await Promise.all([inputCtx.resume(), outputCtx.resume()]);
     },
 
@@ -185,6 +191,18 @@ export function createGeminiClient(): VoiceProviderClient {
       session.sendRealtimeInput({ text: START_NUDGE });
     },
 
+    startRecording() {
+      if (!stream || !examinerTap) return;
+      // The microphone and the examiner's voice go to the recorder only; the microphone is never played back.
+      recorder = CallRecorder.start([stream, examinerTap.stream]);
+    },
+
+    async stopRecording() {
+      const result = (await recorder?.stop()) ?? null;
+      recorder = null;
+      return result;
+    },
+
     sendText(text) {
       session?.sendRealtimeInput({ text });
     },
@@ -196,6 +214,7 @@ export function createGeminiClient(): VoiceProviderClient {
     async disconnect() {
       if (closed) return;
       closed = true;
+      void recorder?.stop(); // only matters if stopRecording() was not called first
       assembler.flush();
       stopPlayback();
       micNode?.disconnect();

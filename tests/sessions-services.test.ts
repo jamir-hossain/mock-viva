@@ -13,7 +13,8 @@ const m = vi.hoisted(() => ({
   Plan: { create: vi.fn(), findOne: vi.fn(), deleteMany: vi.fn() },
   Report: { find: vi.fn(), deleteMany: vi.fn() },
   Turn: { deleteMany: vi.fn() },
-  Recording: { deleteMany: vi.fn() },
+  Recording: { deleteMany: vi.fn(), find: vi.fn() },
+  deleteRecordingFiles: vi.fn(),
   generateJson: vi.fn(),
   assertMinutesFor: vi.fn(),
   cleanupSessions: vi.fn(),
@@ -39,6 +40,9 @@ vi.mock("@/services/sessions/cleanup-sessions", () => ({
 }));
 vi.mock("@/services/evaluation/schedule-evaluation", () => ({
   scheduleEvaluation: m.scheduleEvaluation,
+}));
+vi.mock("@/services/recordings/delete-recording-files", () => ({
+  deleteRecordingFiles: m.deleteRecordingFiles,
 }));
 vi.mock("@/services/usage/assert-minutes-for", () => ({
   assertMinutesFor: m.assertMinutesFor,
@@ -103,6 +107,9 @@ beforeEach(() => {
   m.Session.updateOne.mockResolvedValue({ modifiedCount: 1 });
   m.generateJson.mockResolvedValue(planOut);
   m.cleanupSessions.mockResolvedValue([]);
+  m.Recording.find.mockReturnValue({
+    select: () => ({ lean: async () => [] }),
+  });
 });
 
 describe("createSession", () => {
@@ -339,6 +346,32 @@ describe("deleteSession", () => {
       { _id: expect.anything(), userId: ME, status: "completed" },
       tx,
     );
+  });
+
+  it("removes the audio files from storage after the records are deleted", async () => {
+    m.Session.findOne.mockResolvedValue({ _id: id(SID), status: "completed" });
+    m.Session.deleteOne.mockResolvedValue({ deletedCount: 1 });
+    m.Recording.find.mockReturnValue({
+      select: () => ({
+        lean: async () => [{ storageKey: "recordings/u/s.webm" }],
+      }),
+    });
+    await deleteSession(ME, SID);
+    expect(m.deleteRecordingFiles).toHaveBeenCalledWith([
+      "recordings/u/s.webm",
+    ]);
+  });
+
+  it("keeps the files if the delete was aborted", async () => {
+    m.Session.findOne.mockResolvedValue({ _id: id(SID), status: "ready" });
+    m.Session.deleteOne.mockResolvedValue({ deletedCount: 0 });
+    m.Recording.find.mockReturnValue({
+      select: () => ({
+        lean: async () => [{ storageKey: "recordings/u/s.webm" }],
+      }),
+    });
+    await expect(deleteSession(ME, SID)).rejects.toMatchObject({ status: 409 });
+    expect(m.deleteRecordingFiles).not.toHaveBeenCalled();
   });
 
   it("refuses while live or evaluating, and 404s for someone else's session", async () => {

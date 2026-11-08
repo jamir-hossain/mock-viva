@@ -189,7 +189,7 @@ Saved only when the student ticks "Save the audio recording" on the new session 
 
 **Playback:** the report page asks `GET /recording` for a short-lived URL and plays it in an `<audio>` element. Optional: clicking a transcript turn seeks the player to that turn's `startedAtMs`.
 
-**Storage setup:** a private Cloudflare R2 bucket per environment, accessed with the S3-compatible API (`@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner`). The bucket needs a CORS rule allowing `PUT` from our app's origins (localhost, Vercel preview, production) **(verify the current R2 CORS and free-tier details)**.
+**Storage setup (checked against real R2 on 2026-11-08):** a private Cloudflare R2 bucket per environment (never a public URL), accessed with the S3-compatible API (`@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner`). The bucket needs a CORS rule allowing `PUT` from our app's origins (localhost, Vercel preview, production) **(verify the current R2 CORS and free-tier details)**.
 
 **Privacy:** the bucket is never public; keys are made by the server; all URLs are signed and short-lived; recordings are deleted with the session or account.
 

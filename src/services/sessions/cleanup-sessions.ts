@@ -1,4 +1,6 @@
 import { connectDb } from "@/lib/db";
+import { Recording } from "@/models/recording";
+import { deleteRecordingFiles } from "@/services/recordings/delete-recording-files";
 import { Session } from "@/models/session";
 import { endLiveSession } from "./end-live-session";
 
@@ -49,6 +51,17 @@ export async function cleanupSessions(
     },
     { status: "failed", errorMessage: "Evaluation timed out" },
   );
+
+  // An upload link was issued but /complete never came. A file may still have been uploaded (the link
+  // cannot limit its size), so it is removed before the record is marked missing.
+  const stale = { userId, status: "pending" as const, createdAt: abandoned };
+  const staleRecordings = await Recording.find(stale)
+    .select("storageKey")
+    .lean();
+  if (staleRecordings.length > 0) {
+    await deleteRecordingFiles(staleRecordings.map((r) => r.storageKey));
+    await Recording.updateMany(stale, { status: "missing" });
+  }
 
   return toEvaluate;
 }

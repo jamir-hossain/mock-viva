@@ -32,6 +32,35 @@ export const callApi: CallApi = {
     }
   },
 
+  async uploadRecording(id, recording) {
+    const { uploadUrl } = await apiFetch<{ uploadUrl: string }>(
+      `/api/sessions/${id}/recording/upload-url`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mimeType: recording.mimeType,
+          sizeBytes: recording.blob.size,
+        }),
+      },
+    );
+
+    // Straight to storage, so the file never passes through our server. The Content-Type must be the one
+    // the link was signed for.
+    const put = await fetch(uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": recording.mimeType },
+      body: recording.blob,
+    });
+    if (!put.ok) throw new Error(`Upload failed (${put.status})`);
+
+    await apiFetch(`/api/sessions/${id}/recording/complete`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ durationSec: recording.durationSec }),
+    });
+  },
+
   async end(id, reason) {
     await apiFetch(`/api/sessions/${id}/end`, {
       method: "POST",

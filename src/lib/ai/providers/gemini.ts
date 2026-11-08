@@ -5,6 +5,15 @@ import type { LlmProvider, LlmUsage } from "../types";
 
 const TIMEOUT_MS = 60_000;
 const DEFAULT_MAX_TOKENS = 8000;
+const RETRY_DELAY_MS = 1000;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// No HTTP status means the request never got an answer (for example "fetch failed").
+function isTransient(err: unknown): boolean {
+  const status = (err as { status?: number }).status;
+  return status === undefined || status === 429 || status >= 500;
+}
 
 export function createGeminiProvider(config: {
   apiKey: string;
@@ -52,6 +61,12 @@ export function createGeminiProvider(config: {
             "[llm] gemini request failed:",
             (err as Error).message?.slice(0, 300),
           );
+          // One more try for problems that usually pass (a dropped connection, rate limit, server
+          // error). A wrong key or model (4xx) will not get better, so it fails at once.
+          if (attempt < 2 && isTransient(err)) {
+            await sleep(RETRY_DELAY_MS);
+            continue;
+          }
           throw new ApiError(
             502,
             "AI_PROVIDER_ERROR",

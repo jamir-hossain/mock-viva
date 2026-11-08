@@ -2,6 +2,7 @@ import { withTransaction } from "@/lib/db";
 import { ApiError } from "@/lib/errors";
 import { Plan } from "@/models/plan";
 import { Recording } from "@/models/recording";
+import { deleteRecordingFiles } from "@/services/recordings/delete-recording-files";
 import { Report } from "@/models/report";
 import { Session } from "@/models/session";
 import { Turn } from "@/models/turn";
@@ -23,6 +24,11 @@ export async function deleteSession(
     );
   }
 
+  // Read before the records are deleted: the files are removed from storage afterwards.
+  const recordings = await Recording.find({ sessionId: session._id })
+    .select("storageKey")
+    .lean();
+
   // All related documents go together, or none do.
   await withTransaction(async (tx) => {
     await Turn.deleteMany({ sessionId: session._id }, { session: tx });
@@ -38,6 +44,6 @@ export async function deleteSession(
       throw new ApiError(409, "INVALID_STATUS", "Session changed, try again");
     }
   });
-  // TODO(Week 8): delete the recording's audio file in Cloudflare R2 here, after the commit
-  // (needs lib/storage.ts; no recordings exist before then).
+  // Storage is an external service, so it is called after the transaction, not inside it.
+  await deleteRecordingFiles(recordings.map((r) => r.storageKey));
 }

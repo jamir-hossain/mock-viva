@@ -20,6 +20,8 @@ test("create a session, hold a short live call with the real examiner, and get a
 
   // With E2E_FAKE_MIC_WAV the "student" speaks; the test then checks the answer was heard and saved.
   const studentSpeaks = Boolean(process.env.E2E_FAKE_MIC_WAV);
+  // With E2E_RECORDING=1 the student also agrees to recording; the app needs R2 (or `pnpm dev:mock-s3`).
+  const recording = Boolean(process.env.E2E_RECORDING);
   const savedStudentTurn = studentSpeaks
     ? page.waitForRequest(
         (req) =>
@@ -35,6 +37,7 @@ test("create a session, hold a short live call with the real examiner, and get a
   // New session with a real plan from the text model.
   await page.goto("/sessions/new");
   await page.getByLabel("E2E notes").check();
+  if (recording) await page.getByLabel("Save the audio recording").check();
   await page.getByRole("button", { name: "Create session" }).click();
   await expect(page.getByRole("heading", { name: /Viva/ })).toBeVisible({
     timeout: 60_000,
@@ -50,6 +53,10 @@ test("create a session, hold a short live call with the real examiner, and get a
     timeout: 30_000,
   });
   // The examiner greets first; its words appear as captions.
+  if (recording) {
+    // The red "Recording" label stays visible while the call is recorded.
+    await expect(page.getByText("Recording", { exact: true })).toBeVisible();
+  }
   const captions = page.getByLabel("Captions");
   await expect(captions).toContainText(/\w{3,}/, { timeout: 45_000 });
   await expect(captions).not.toContainText("Captions appear here");
@@ -73,7 +80,9 @@ test("create a session, hold a short live call with the real examiner, and get a
   await expect(page).toHaveURL(/\/report$/, { timeout: 30_000 });
 
   // A report is produced (a real evaluation, or a score of 0 if the fake microphone gave no answers).
-  await expect(page.getByRole("heading", { name: "Your report" })).toBeVisible({
+  await expect(
+    page.getByRole("heading", { name: "Your report", exact: true }),
+  ).toBeVisible({
     timeout: 90_000,
   });
   await expect(page.getByLabel(/Overall score/)).toBeVisible();
@@ -85,6 +94,32 @@ test("create a session, hold a short live call with the real examiner, and get a
     const label =
       (await page.getByLabel(/Overall score/).getAttribute("aria-label")) ?? "";
     expect(Number(/(\d+) out of 100/.exec(label)?.[1])).toBeGreaterThan(0);
+  }
+
+  if (recording) {
+    // The call screen waited for the upload, so the player is on the report page.
+    const audio = page.locator("audio");
+    await expect(audio).toBeVisible({ timeout: 30_000 });
+    const src = (await audio.getAttribute("src")) ?? "";
+    expect(src).toMatch(/recordings%2F|recordings\//);
+
+    // The signed link serves a real audio file.
+    const file = await page.request.get(src);
+    expect(file.status()).toBe(200);
+    expect(file.headers()["content-type"]).toContain("audio/webm");
+    expect((await file.body()).length).toBeGreaterThan(2000);
+
+    // Deleting the session deletes the audio file from storage too.
+    await page.getByRole("link", { name: "Back to history" }).click();
+    await page.getByRole("link", { name: /Viva · English · 5 min/ }).click();
+    // (the confirmation dialog is accepted by the handler registered at the top of the test)
+    await page.getByRole("button", { name: "Delete" }).click();
+    await expect(page).toHaveURL(/\/history/);
+    expect((await page.request.get(src)).status()).toBe(404);
+    expect(
+      problems.filter((p) => !/favicon|Download the React DevTools/.test(p)),
+    ).toEqual([]);
+    return; // the session is gone, so the history and dashboard checks below do not apply
   }
 
   // The finished call shows up in history and on the dashboard, with its score.

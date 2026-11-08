@@ -16,9 +16,16 @@ type Props = {
   mode: string;
   language: string;
   durationSec: number;
+  recordingConsent: boolean;
 };
 
-export function CallScreen({ sessionId, mode, language, durationSec }: Props) {
+export function CallScreen({
+  sessionId,
+  mode,
+  language,
+  durationSec,
+  recordingConsent,
+}: Props) {
   const router = useRouter();
   const [controller] = useState(
     () =>
@@ -27,6 +34,7 @@ export function CallScreen({ sessionId, mode, language, durationSec }: Props) {
         api: callApi,
         requestMic: requestMicrophone,
         createVoice: createVoiceClient,
+        recordingConsent,
       }),
   );
   const state = useSyncExternalStore(
@@ -52,12 +60,13 @@ export function CallScreen({ sessionId, mode, language, durationSec }: Props) {
   // A normal ending goes straight to the report; an ending with a notice waits for the student.
   useEffect(() => {
     if (state.phase !== "ended" || state.message) return;
+    // A little longer when the recording could not be saved, so the notice can be read.
     const timer = setTimeout(
       () => router.push(`/sessions/${sessionId}/report`),
-      1200,
+      state.recording === "failed" ? 4000 : 1200,
     );
     return () => clearTimeout(timer);
-  }, [state.phase, state.message, router, sessionId]);
+  }, [state.phase, state.message, state.recording, router, sessionId]);
 
   function onEnd() {
     if (window.confirm("End the call now? You will get your report."))
@@ -116,6 +125,11 @@ export function CallScreen({ sessionId, mode, language, durationSec }: Props) {
             {state.message}
           </Alert>
         ) : null}
+        {state.recording === "failed" ? (
+          <Alert>
+            Your recording could not be saved. Your report is not affected.
+          </Alert>
+        ) : null}
         {state.unsavedTurns > 0 ? (
           <Alert>
             Some of your last answers could not be saved ({state.unsavedTurns}).
@@ -149,12 +163,24 @@ export function CallScreen({ sessionId, mode, language, durationSec }: Props) {
           {state.phase === "starting"
             ? "Connecting…"
             : state.phase === "ending"
-              ? "Saving…"
+              ? state.recording === "saving"
+                ? "Saving your recording…"
+                : "Saving…"
               : reconnecting
                 ? "Reconnecting…"
                 : "Live"}
         </span>
       </div>
+
+      {state.recording === "on" ? (
+        <p className="flex items-center justify-center gap-2 text-sm text-red-700 dark:text-red-400">
+          <span
+            aria-hidden
+            className="inline-block size-2.5 rounded-full bg-red-600"
+          />
+          Recording
+        </p>
+      ) : null}
 
       <p
         role="timer"

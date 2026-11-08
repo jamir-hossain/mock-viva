@@ -1,5 +1,6 @@
 import { ApiError } from "@/lib/errors";
 import { Plan } from "@/models/plan";
+import { Recording } from "@/models/recording";
 import { Report } from "@/models/report";
 import { scheduleEvaluation } from "@/services/evaluation/schedule-evaluation";
 import { cleanupSessions } from "./cleanup-sessions";
@@ -42,7 +43,18 @@ export async function getReport(
     )
     .lean();
   const questionById = new Map((plan?.questions ?? []).map((q) => [q.id, q]));
-  return { ready: true, report: toReportDto(report, questionById) };
+  // So the page asks for the audio only when there is some, instead of causing a 404 for every report.
+  const recording = await Recording.findOne({
+    sessionId: session._id,
+    userId,
+    status: "available",
+  })
+    .select("_id")
+    .lean();
+  return {
+    ready: true,
+    report: toReportDto(report, questionById, Boolean(recording)),
+  };
 }
 
 type ReportLike = {
@@ -68,6 +80,7 @@ function toReportDto(
     string,
     { topic: string; question: string; difficulty: string }
   >,
+  recordingAvailable: boolean,
 ) {
   return {
     sessionId: report.sessionId.toString(),
@@ -86,6 +99,7 @@ function toReportDto(
       missedPoints: r.missedPoints,
       feedback: r.feedback,
     })),
+    recordingAvailable,
     createdAt: report.createdAt ?? null,
   };
 }

@@ -9,6 +9,8 @@ const m = vi.hoisted(() => ({
   },
   User: { updateOne: vi.fn() },
   Plan: { findOne: vi.fn() },
+  Recording: { updateMany: vi.fn(), find: vi.fn() },
+  deleteRecordingFiles: vi.fn(),
   Turn: { bulkWrite: vi.fn() },
   assertMinutesFor: vi.fn(),
   createClientToken: vi.fn(),
@@ -18,6 +20,10 @@ const m = vi.hoisted(() => ({
 vi.mock("@/models/session", () => ({ Session: m.Session }));
 vi.mock("@/models/user", () => ({ User: m.User }));
 vi.mock("@/models/plan", () => ({ Plan: m.Plan }));
+vi.mock("@/models/recording", () => ({ Recording: m.Recording }));
+vi.mock("@/services/recordings/delete-recording-files", () => ({
+  deleteRecordingFiles: m.deleteRecordingFiles,
+}));
 vi.mock("@/models/turn", () => ({ Turn: m.Turn }));
 vi.mock("@/lib/db", () => ({
   connectDb: vi.fn(),
@@ -70,6 +76,9 @@ beforeEach(() => {
   m.voice.keeps = false;
   m.Session.updateOne.mockResolvedValue({ modifiedCount: 1 });
   m.Session.updateMany.mockResolvedValue({ modifiedCount: 0 });
+  m.Recording.find.mockReturnValue({
+    select: () => ({ lean: async () => [] }),
+  });
 });
 
 describe("startSession", () => {
@@ -340,6 +349,42 @@ describe("cleanupSessions", () => {
     expect(m.User.updateOne.mock.calls[0][1]).toEqual({
       $inc: { secondsUsedThisPeriod: 300 },
     });
+  });
+
+  it("deletes the file of an upload that never finished, then marks the recording missing", async () => {
+    m.Session.find.mockResolvedValue([]);
+    m.Recording.find.mockReturnValue({
+      select: () => ({
+        lean: async () => [
+          { storageKey: "recordings/u/a.webm" },
+          { storageKey: "recordings/u/b.webm" },
+        ],
+      }),
+    });
+    await cleanupSessions(ME, T0);
+    const stale = {
+      userId: ME,
+      status: "pending",
+      createdAt: { $lt: new Date(T0.getTime() - 24 * 3600_000) },
+    };
+    expect(m.Recording.find).toHaveBeenCalledWith(stale);
+    expect(m.deleteRecordingFiles).toHaveBeenCalledWith([
+      "recordings/u/a.webm",
+      "recordings/u/b.webm",
+    ]);
+    expect(m.Recording.updateMany).toHaveBeenCalledWith(stale, {
+      status: "missing",
+    });
+  });
+
+  it("touches no recordings when none are stale", async () => {
+    m.Session.find.mockResolvedValue([]);
+    m.Recording.find.mockReturnValue({
+      select: () => ({ lean: async () => [] }),
+    });
+    await cleanupSessions(ME, T0);
+    expect(m.deleteRecordingFiles).not.toHaveBeenCalled();
+    expect(m.Recording.updateMany).not.toHaveBeenCalled();
   });
 
   it("does not evaluate a call that another request already ended", async () => {

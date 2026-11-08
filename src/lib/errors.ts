@@ -13,7 +13,8 @@ export type ApiErrorCode =
   | "INVALID_STATUS"
   | "NO_MINUTES_LEFT"
   | "RATE_LIMITED"
-  | "AI_PROVIDER_ERROR";
+  | "AI_PROVIDER_ERROR"
+  | "STORAGE_UNAVAILABLE";
 
 export class ApiError extends Error {
   constructor(

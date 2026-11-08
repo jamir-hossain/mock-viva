@@ -11,15 +11,18 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:indexes": "node --env-file-if-exists=.env.local --import tsx scripts/create-indexes.ts",
-    "db:seed": "node --env-file-if-exists=.env.local --import tsx scripts/seed.ts",
-    "ai:plan": "node --env-file-if-exists=.env.local --import tsx scripts/try-plan.ts",
-    "ai:eval": "node --env-file-if-exists=.env.local --import tsx scripts/try-evaluation.ts",
+    "db:indexes": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/create-indexes.ts",
+    "db:seed": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/seed.ts",
+    "ai:plan": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/try-plan.ts",
+    "ai:eval": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/try-evaluation.ts",
     "e2e": "playwright test",
-    "e2e:ai": "E2E_REAL_AI=1 playwright test e2e/call.spec.ts"
+    "e2e:ai": "E2E_REAL_AI=1 playwright test e2e/call.spec.ts",
+    "dev:mock-s3": "node scripts/mock-s3.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",
+    "@aws-sdk/client-s3": "^3.1164.0",
+    "@aws-sdk/s3-request-presigner": "^3.1164.0",
     "@google/genai": "^3.0.0",
     "bcryptjs": "^3.0.3",
     "mammoth": "^1.13.0",

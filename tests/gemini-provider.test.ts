@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 const generateContent = vi.hoisted(() => vi.fn());
@@ -83,9 +83,11 @@ describe("gemini text provider", () => {
     expect(out.usage.inputTokens).toBe(20);
   });
 
-  it("maps provider errors to 502 without retrying and without leaking the provider message", async () => {
+  it("fails at once, without retrying, on an error that will not pass (wrong key or model)", async () => {
     generateContent.mockRejectedValue(
-      new Error("models/x not found, key AIza-secret-123"),
+      Object.assign(new Error("models/x not found, key AIza-secret-123"), {
+        status: 404,
+      }),
     );
     await expect(provider().generateJson(args)).rejects.toMatchObject({
       status: 502,
@@ -93,6 +95,42 @@ describe("gemini text provider", () => {
       message: expect.not.stringContaining("AIza"),
     });
     expect(generateContent).toHaveBeenCalledTimes(1);
+  });
+
+  describe("transient failures", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it.each([
+      ["a dropped connection (no status)", new Error("fetch failed")],
+      ["a rate limit", Object.assign(new Error("slow down"), { status: 429 })],
+      [
+        "a server error",
+        Object.assign(new Error("unavailable"), { status: 503 }),
+      ],
+    ])("retries once after %s and then succeeds", async (_name, error) => {
+      generateContent
+        .mockRejectedValueOnce(error)
+        .mockResolvedValueOnce(ok({ n: 2, items: ["a"] }));
+      const result = provider().generateJson(args);
+      await vi.advanceTimersByTimeAsync(1100);
+      expect((await result).data.n).toBe(2);
+      expect(generateContent).toHaveBeenCalledTimes(2);
+    });
+
+    it("gives a 502 after the second failure, and never hides the first one's details", async () => {
+      generateContent.mockRejectedValue(
+        new Error("fetch failed: secret-detail"),
+      );
+      const result = provider()
+        .generateJson(args)
+        .catch((e) => e);
+      await vi.advanceTimersByTimeAsync(1100);
+      const err = await result;
+      expect(err).toMatchObject({ status: 502, code: "AI_PROVIDER_ERROR" });
+      expect(err.message).not.toContain("secret-detail");
+      expect(generateContent).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("handles an empty response", async () => {
