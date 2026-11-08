@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   Recording: { findOne: vi.fn() },
   Plan: { findOne: vi.fn() },
   Turn: { find: vi.fn() },
+  Dispute: { find: vi.fn() },
   cleanupSessions: vi.fn(),
   schedule: vi.fn(),
 }));
@@ -14,6 +15,7 @@ vi.mock("@/models/report", () => ({ Report: m.Report }));
 vi.mock("@/models/recording", () => ({ Recording: m.Recording }));
 vi.mock("@/models/plan", () => ({ Plan: m.Plan }));
 vi.mock("@/models/turn", () => ({ Turn: m.Turn }));
+vi.mock("@/models/dispute", () => ({ Dispute: m.Dispute }));
 vi.mock("@/lib/db", () => ({ connectDb: vi.fn() }));
 vi.mock("@/services/sessions/cleanup-sessions", () => ({
   cleanupSessions: m.cleanupSessions,
@@ -43,6 +45,7 @@ beforeEach(() => {
   });
   m.Session.updateOne.mockResolvedValue({ modifiedCount: 1 });
   m.Turn.find.mockReturnValue(turnsChain([]));
+  m.Dispute.find.mockReturnValue(turnsChain([]));
 });
 
 // Turn.find(...).sort(...).select(...).lean()
@@ -56,6 +59,7 @@ const turnsChain = (rows: unknown[]) => {
 
 describe("getReport", () => {
   const report = {
+    _id: id("a07f1f77bcf86cd799439099"),
     sessionId: id(SID),
     overallScore: 80,
     summary: "Good",
@@ -139,6 +143,22 @@ describe("getReport", () => {
       longPauseCount: 1,
     });
     expect(m.Turn.find).toHaveBeenCalledWith({ sessionId: expect.anything() });
+  });
+
+  it("gives the report id and the questions this student already flagged", async () => {
+    m.Session.findOne.mockResolvedValue(session());
+    m.Report.findOne.mockResolvedValue(report);
+    m.Plan.findOne.mockReturnValue(planLean([]));
+    m.Dispute.find.mockReturnValue(turnsChain([{ questionId: "q1" }]));
+    const out = await getReport(ME, SID);
+    if (!out.ready) throw new Error("expected a report");
+    expect(out.report.id).toBe("a07f1f77bcf86cd799439099");
+    expect(out.report.disputedQuestionIds).toEqual(["q1"]);
+    // Only this student's flags, for this report.
+    expect(m.Dispute.find).toHaveBeenCalledWith({
+      reportId: report._id,
+      userId: ME,
+    });
   });
 
   it("a report without speaking metrics reports null", async () => {

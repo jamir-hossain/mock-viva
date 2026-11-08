@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, Card } from "@/components/ui/feedback";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
 import { speakingTips, type SpeakingMetrics } from "@/lib/speaking";
+import { DisputeForm } from "./dispute-form";
 import { RecordingPlayer } from "./recording-player";
 
 type QuestionResult = {
@@ -20,6 +21,8 @@ type QuestionResult = {
   feedback: string;
 };
 type Report = {
+  id: string;
+  disputedQuestionIds: string[];
   overallScore: number;
   summary: string;
   strengths: string[];
@@ -240,6 +243,11 @@ export function ReportView({ id }: { id: string }) {
                 <List items={q.missedPoints} empty="Nothing missed." />
               </div>
             </div>
+            <DisputeForm
+              reportId={report.id}
+              questionId={q.questionId}
+              alreadyFlagged={report.disputedQuestionIds.includes(q.questionId)}
+            />
           </Card>
         ))}
         {notAsked > 0 ? (

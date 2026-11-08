@@ -105,7 +105,8 @@ Errors: `UNSUPPORTED_FILE`, `FILE_TOO_LARGE`, `EMPTY_TEXT` (for example, a scann
 | `GET /api/admin/users` | List users with usage | `?q=<email or name>` | `{ items: [{ id, name, email, role, isDisabled, minutesUsed, allowance }], nextCursor }` |
 | `PATCH /api/admin/users/{id}` | Change allowance, disable, or change role | `{ monthlyMinuteAllowance?, isDisabled?, role? }` | Updated user |
 | `GET /api/admin/usage` | Totals for the dashboard | `?from=&to=` | `{ totalSessions, totalMinutes, sessionsByDay: [...], failedSessions, byLanguage: {...}, voice: [{ provider, model, sessions, minutes }], llm: { plan: [{ model, inputTokens, outputTokens }], evaluation: [...], inputTokens, outputTokens }, estimatedCostUsd }` (`estimatedCostUsd` is `null` unless the `COST_*` prices are set in `.env`; the range defaults to the last 30 days) |
-| `GET /api/admin/disputes` | Optional feature: open disputes | — | List |
+| `GET /api/admin/disputes` | Score disputes with the question, the AI score and feedback, the student's comment | `?status=open\|reviewed&limit=&cursor=` | `{ items: [{ id, status, question, topic, score, feedback, comment, user, createdAt }], nextCursor }` |
+| `PATCH /api/admin/disputes/{id}` | Mark a dispute reviewed, or reopen it | `{ status: "open" \| "reviewed" }` | `{ id, status }` |
 
 An admin cannot remove their own admin role or disable their own account.
 
@@ -113,7 +114,7 @@ An admin cannot remove their own admin role or disable their own account.
 
 | Method and path | Purpose |
 |---|---|
-| `POST /api/reports/{id}/disputes` | Flag a question score: `{ questionId, comment }` |
+| `POST /api/reports/{id}/disputes` | Flag a question score: `{ questionId, comment }` (comment up to 500 characters). `201 { id, status }`; `404` for someone else's report; `400` if the question was not asked; `409` if already flagged |
 | `GET /api/progress` | Topic scores and score history for charts |
 | `GET /api/sessions/{id}/report.pdf` | Download report as PDF |
 

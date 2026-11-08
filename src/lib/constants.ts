@@ -27,6 +27,7 @@ export const END_REASONS = [
 ] as const;
 export const SPEAKERS = ["examiner", "student"] as const;
 export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
+export const DISPUTE_STATUSES = ["open", "reviewed"] as const;
 export const RECORDING_STATUSES = [
   "pending",
   "available",

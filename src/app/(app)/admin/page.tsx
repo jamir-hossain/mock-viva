@@ -6,6 +6,8 @@ import { getPageAdmin } from "@/lib/page-auth";
 import { listAdminUsersQuerySchema } from "@/lib/validation/admin";
 import { getUsage } from "@/services/admin/get-usage";
 import { listUsers } from "@/services/admin/list-users";
+import { listDisputes } from "@/services/admin/list-disputes";
+import { DisputeActions } from "./dispute-actions";
 import { UsageChart } from "./usage-chart";
 import { UserRowActions } from "./user-row-actions";
 
@@ -47,9 +49,10 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
   const days = RANGES.find((r) => String(r) === raw.days) ?? 30;
 
   const now = new Date();
-  const [usage, users] = await Promise.all([
+  const [usage, users, disputes] = await Promise.all([
     getUsage({ from: new Date(now.getTime() - days * DAY_MS) }, now),
     listUsers({ ...query, limit: 20 }),
+    listDisputes({ status: "open", limit: 20 }),
   ]);
 
   // Days without sessions are filled in, so the chart's time axis is even.
@@ -183,6 +186,56 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
             </Card>
           </div>
         ) : null}
+      </section>
+
+      <section aria-labelledby="disputes-heading" className="space-y-4">
+        <h2 id="disputes-heading" className="text-lg font-medium">
+          Score disputes
+          {disputes.items.length > 0 ? (
+            <span className="ml-2 rounded-full bg-foreground/10 px-2 py-0.5 text-xs">
+              {disputes.items.length}
+              {disputes.nextCursor ? "+" : ""} open
+            </span>
+          ) : null}
+        </h2>
+        {disputes.items.length === 0 ? (
+          <EmptyState title="No open disputes">
+            Students can flag a question score from their report.
+          </EmptyState>
+        ) : (
+          <ul className="space-y-3">
+            {disputes.items.map((d) => (
+              <li key={d.id}>
+                <Card className="space-y-2 p-4 text-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <p className="font-medium">
+                      {d.question ?? "Question no longer available"}
+                    </p>
+                    <DisputeActions id={d.id} status={d.status} />
+                  </div>
+                  <p className="text-xs text-foreground/60">
+                    {d.topic ? `${d.topic} · ` : ""}
+                    AI score {d.score ?? "?"}/10 ·{" "}
+                    {d.user
+                      ? `${d.user.name} (${d.user.email})`
+                      : "deleted user"}{" "}
+                    · {d.createdAt.toLocaleDateString("en-GB")}
+                  </p>
+                  {d.feedback ? (
+                    <p className="text-foreground/70">
+                      <span className="font-medium">AI feedback:</span>{" "}
+                      {d.feedback}
+                    </p>
+                  ) : null}
+                  <p>
+                    <span className="font-medium">Student says:</span>{" "}
+                    {d.comment}
+                  </p>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section aria-labelledby="users-heading" className="space-y-4">

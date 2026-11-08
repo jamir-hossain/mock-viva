@@ -6,3 +6,4 @@ export { Session } from "./session";
 export { Turn } from "./turn";
 export { User } from "./user";
 export { RateLimit } from "./rate-limit";
+export { Dispute } from "./dispute";

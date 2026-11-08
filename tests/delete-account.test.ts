@@ -8,6 +8,7 @@ const m = vi.hoisted(() => {
     Material: model(),
     Plan: model(),
     Report: model(),
+    Dispute: model(),
     Turn: model(),
     Recording: model(),
     verifyPassword: vi.fn(),
@@ -22,6 +23,7 @@ vi.mock("@/models/session", () => ({ Session: m.Session }));
 vi.mock("@/models/material", () => ({ Material: m.Material }));
 vi.mock("@/models/plan", () => ({ Plan: m.Plan }));
 vi.mock("@/models/report", () => ({ Report: m.Report }));
+vi.mock("@/models/dispute", () => ({ Dispute: m.Dispute }));
 vi.mock("@/models/turn", () => ({ Turn: m.Turn }));
 vi.mock("@/models/recording", () => ({ Recording: m.Recording }));
 vi.mock("@/services/auth/password", () => ({
@@ -70,7 +72,13 @@ describe("deleteAccount", () => {
       { sessionId: { $in: ["s1", "s2"] } },
       { session: "tx" },
     );
-    for (const model of [m.Report, m.Recording, m.Session, m.Material]) {
+    for (const model of [
+      m.Dispute,
+      m.Report,
+      m.Recording,
+      m.Session,
+      m.Material,
+    ]) {
       expect(model.deleteMany).toHaveBeenCalledWith(
         { userId: "u1" },
         { session: "tx" },

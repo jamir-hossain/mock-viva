@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   Plan: { create: vi.fn(), findOne: vi.fn(), deleteMany: vi.fn() },
   Report: { find: vi.fn(), deleteMany: vi.fn() },
   Turn: { deleteMany: vi.fn() },
+  Dispute: { deleteMany: vi.fn() },
   Recording: { deleteMany: vi.fn(), find: vi.fn() },
   deleteRecordingFiles: vi.fn(),
   generateJson: vi.fn(),
@@ -25,6 +26,7 @@ vi.mock("@/models/material", () => ({ Material: m.Material }));
 vi.mock("@/models/plan", () => ({ Plan: m.Plan }));
 vi.mock("@/models/report", () => ({ Report: m.Report }));
 vi.mock("@/models/turn", () => ({ Turn: m.Turn }));
+vi.mock("@/models/dispute", () => ({ Dispute: m.Dispute }));
 vi.mock("@/models/recording", () => ({ Recording: m.Recording }));
 // Runs the transaction callback directly; an error thrown inside it aborts, as in MongoDB.
 vi.mock("@/lib/db", () => ({
@@ -336,7 +338,7 @@ describe("deleteSession", () => {
     m.Session.findOne.mockResolvedValue({ _id: id(SID), status: "completed" });
     m.Session.deleteOne.mockResolvedValue({ deletedCount: 1 });
     await deleteSession(ME, SID);
-    for (const model of [m.Turn, m.Report, m.Plan, m.Recording]) {
+    for (const model of [m.Turn, m.Dispute, m.Report, m.Plan, m.Recording]) {
       expect(model.deleteMany).toHaveBeenCalledWith(
         { sessionId: expect.anything() },
         tx,

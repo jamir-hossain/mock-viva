@@ -200,11 +200,11 @@ Tick when the feature is complete end to end.
 
 ## Optional Features
 
-- [ ] 01: Speaking Metrics
+- [x] 01: Speaking Metrics _(pace, fillers, long pauses from transcript timing, with tips on the report; unit-tested; timing from Gemini is approximate, see known issues)_
 - [ ] 02: Examiner Personas
 - [ ] 03: Progress Charts
 - [ ] 04: Weak-Topic Review
-- [ ] 05: Score Dispute Button
+- [x] 05: Score Dispute Button _(student flags a question with a comment; admin list and review in `/admin`; deleted with the session and the account; unit-tested, not yet seen in a browser)_
 - [ ] 06: Downloadable PDF Report
 - [ ] 07: Usage Credits (beyond the MVP minute limit)
 

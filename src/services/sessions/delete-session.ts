@@ -1,5 +1,6 @@
 import { withTransaction } from "@/lib/db";
 import { ApiError } from "@/lib/errors";
+import { Dispute } from "@/models/dispute";
 import { Plan } from "@/models/plan";
 import { Recording } from "@/models/recording";
 import { deleteRecordingFiles } from "@/services/recordings/delete-recording-files";
@@ -32,6 +33,7 @@ export async function deleteSession(
   // All related documents go together, or none do.
   await withTransaction(async (tx) => {
     await Turn.deleteMany({ sessionId: session._id }, { session: tx });
+    await Dispute.deleteMany({ sessionId: session._id }, { session: tx });
     await Report.deleteMany({ sessionId: session._id }, { session: tx });
     await Plan.deleteMany({ sessionId: session._id }, { session: tx });
     await Recording.deleteMany({ sessionId: session._id }, { session: tx });

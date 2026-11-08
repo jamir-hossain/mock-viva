@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/errors";
+import { Dispute } from "@/models/dispute";
 import { Plan } from "@/models/plan";
 import { Recording } from "@/models/recording";
 import { Report } from "@/models/report";
@@ -57,13 +58,24 @@ export async function getReport(
     .sort({ seq: 1 })
     .select("seq speaker text startedAtMs endedAtMs")
     .lean();
+  // Which questions this student already flagged, so the page does not offer the button again.
+  const disputes = await Dispute.find({ reportId: report._id, userId })
+    .select("questionId")
+    .lean();
   return {
     ready: true,
-    report: toReportDto(report, questionById, Boolean(recording), turns),
+    report: toReportDto(
+      report,
+      questionById,
+      Boolean(recording),
+      turns,
+      disputes.map((d) => d.questionId),
+    ),
   };
 }
 
 type ReportLike = {
+  _id: { toString(): string };
   sessionId: { toString(): string };
   overallScore: number;
   summary: string;
@@ -99,9 +111,12 @@ function toReportDto(
     startedAtMs: number;
     endedAtMs: number;
   }[] = [],
+  disputedQuestionIds: string[] = [],
 ) {
   return {
+    id: report._id.toString(),
     sessionId: report.sessionId.toString(),
+    disputedQuestionIds,
     overallScore: report.overallScore,
     summary: report.summary,
     strengths: report.strengths,

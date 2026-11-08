@@ -2,6 +2,7 @@ import { connectDb, withTransaction } from "@/lib/db";
 import type { SessionStatus } from "@/lib/constants";
 import { ApiError } from "@/lib/errors";
 import type { DeleteMeInput } from "@/lib/validation/auth";
+import { Dispute } from "@/models/dispute";
 import { Material } from "@/models/material";
 import { Plan } from "@/models/plan";
 import { Recording } from "@/models/recording";
@@ -53,6 +54,7 @@ export async function deleteAccount(
   await withTransaction(async (tx) => {
     await Turn.deleteMany({ sessionId: { $in: sessionIds } }, { session: tx });
     await Plan.deleteMany({ sessionId: { $in: sessionIds } }, { session: tx });
+    await Dispute.deleteMany({ userId }, { session: tx });
     await Report.deleteMany({ userId }, { session: tx });
     await Recording.deleteMany({ userId }, { session: tx });
     await Session.deleteMany({ userId }, { session: tx });
