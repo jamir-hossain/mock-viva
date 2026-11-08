@@ -107,7 +107,9 @@ Questions, in order:
 2. ...
 ```
 
-**Keeping expected points private:** The expected points help the examiner ask good follow-ups, but they are effectively the answers. Include them only if the instructions are locked into the token on the server and never sent to the browser **(verify whether Gemini Live ephemeral tokens can lock the system instruction)**. If they can't, send only topics and questions, and rely on the evaluation step for scoring.
+**Keeping expected points private (checked 2026-11-08):** with Gemini Live (`gemini-3.8-live`) the instructions locked into the token cannot be overridden by the browser: a client that connected with its own system instruction was ignored and the server's instruction was followed. The browser never receives the instructions. We still leave the expected points out, because a student could try to talk the examiner into reading them aloud (not tested).
+
+**Original note:** The expected points help the examiner ask good follow-ups, but they are effectively the answers. Include them only if the instructions are locked into the token on the server and never sent to the browser **(verify whether Gemini Live ephemeral tokens can lock the system instruction)**. If they can't, send only topics and questions, and rely on the evaluation step for scoring.
 
 **Why not give the examiner the whole material?** It makes every turn slower and more expensive, and the examiner only needs the questions. The full material is used for planning and evaluation.
 
@@ -126,6 +128,8 @@ Questions, in order:
 4. The examiner speaks first.
 
 ### During the call
+
+- **How the browser side is built:** `CallController` (`src/lib/call/`) runs the call and has no React in it, so it is unit-tested with a fake voice client and fake timers. The call screen only renders its state. The countdown is calculated from the server's `startedAt` and `expiresAt` compared once with the browser clock, so a wrong browser clock does not change it. Finished turns are sent every 10 seconds in batches of up to 50; a failed batch stays queued and is retried, and a batch the server rejects for good (400/404/409) is dropped. If the connection is lost mid-call, the call is ended as `disconnected` after the turns are saved (automatic reconnecting is not built yet).
 
 - **Captions:** show partial transcription as it arrives; replace with the final text when a turn ends.
 - **Transcript sync:** the client gives each finished turn an increasing `seq` and sends turns to `POST /turns` every ~10 seconds and when the call ends. Failed batches stay in a queue and are retried.
@@ -265,3 +269,24 @@ Keep a folder `tests/fixtures/materials/` with 3–4 real study materials (one C
 1. Generate plans for each fixture and read them.
 2. Run a recorded or typed transcript through evaluation and compare with a team member's own judgment.
 3. Note the change and the result in the pull request.
+
+## Real-API findings (2026-11-08, Gemini, from Node and the real app; no browser yet)
+
+Tested with our own token code and the real `/start`, `/turns`, `/end`, `/report` routes. Models available to our key at that date and tested: voice `gemini-3.8-live` and `gemini-2.5-flash-native-audio-latest`; text `gemini-3.5-flash-lite`. **Always read the model names from `.env`; never hardcode them** (for example `gemini-2.5-flash` was already refused for new keys).
+
+| Finding | Result |
+|---|---|
+| Token creation, and a client connecting with the locked settings | Works. Audio comes back as `audio/pcm;rate=24000`; transcription arrives in small pieces for both speakers |
+| Does the examiner speak first? | **No.** It waits. The client sends `START_NUDGE` after connecting (`src/lib/voice/messages.ts`) |
+| Time to first audio after the nudge | 0.64 s to 0.86 s (`gemini-3.8-live`), 1.8 s (`gemini-2.5-flash-native-audio-latest`) |
+| One-minute notice | A bare `ONE_MINUTE_LEFT` was read as "time is up" by one model and ignored by the other. The message now says what to do (`ONE_MINUTE_MESSAGE`); both then wrapped up with a recap |
+| Bangla | Works on both models, natural Bangla, technical terms kept in English |
+| Instructions locked in the token | Yes, the browser cannot override them (see above) |
+| Text sent during the call | `sendRealtimeInput({ text })` works |
+| Question plan (`gemini-3.5-flash-lite`) | 2.6 to 4 s; exact question count, easy to hard, grounded in the material's headings; English, Bangla and interview mode checked |
+| Evaluation (`gemini-3.5-flash-lite`) | About 6 s; a strong transcript scored 100, a weak one 33, a skipped question was marked not asked; the score is calculated in code |
+| `gemini-3.8-flash` as the text model | Too slow here: 36 s for a tiny request because of thinking, and our 60 s timeout was hit on the plan prompt |
+
+**Still unknown:** whether a 20-minute call holds (connection limits, session resumption), real microphone audio quality and echo, behavior in a browser, and Claude as the text provider (not tested: no Claude key yet).
+
+One tuning note for the evaluation prompt: a student who said something wrong still got partial credit when the examiner's follow-up supplied the right phrase. Consider telling the evaluator to give no credit for points the examiner said.

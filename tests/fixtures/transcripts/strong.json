@@ -1,0 +1,72 @@
+[
+  {
+    "seq": 0,
+    "speaker": "examiner",
+    "text": "Hello! What is the primary purpose of database normalization?",
+    "startedAtMs": 0,
+    "endedAtMs": 4000
+  },
+  {
+    "seq": 1,
+    "speaker": "student",
+    "text": "Normalization organizes tables so that data is not repeated. That reduces redundancy and it avoids update, insert and delete anomalies.",
+    "startedAtMs": 5000,
+    "endedAtMs": 9000
+  },
+  {
+    "seq": 2,
+    "speaker": "examiner",
+    "text": "Good. How can you tell if a table is in first normal form?",
+    "startedAtMs": 10000,
+    "endedAtMs": 14000
+  },
+  {
+    "seq": 3,
+    "speaker": "student",
+    "text": "Each column must hold atomic values, so one value per cell, and there should be no repeating groups of columns.",
+    "startedAtMs": 15000,
+    "endedAtMs": 19000
+  },
+  {
+    "seq": 4,
+    "speaker": "examiner",
+    "text": "Right. Why is removing transitive dependency important for third normal form?",
+    "startedAtMs": 20000,
+    "endedAtMs": 24000
+  },
+  {
+    "seq": 5,
+    "speaker": "student",
+    "text": "A table in third normal form must first be in second normal form, and then no non-key column may depend on another non-key column. A transitive dependency breaks that.",
+    "startedAtMs": 25000,
+    "endedAtMs": 29000
+  },
+  {
+    "seq": 6,
+    "speaker": "examiner",
+    "text": "Nice. What is a transaction?",
+    "startedAtMs": 30000,
+    "endedAtMs": 34000
+  },
+  {
+    "seq": 7,
+    "speaker": "student",
+    "text": "A transaction is a single unit of work in the database that follows the ACID properties.",
+    "startedAtMs": 35000,
+    "endedAtMs": 39000
+  },
+  {
+    "seq": 8,
+    "speaker": "examiner",
+    "text": "And what do the ACID properties stand for?",
+    "startedAtMs": 40000,
+    "endedAtMs": 44000
+  },
+  {
+    "seq": 9,
+    "speaker": "student",
+    "text": "Atomicity, consistency, isolation and durability.",
+    "startedAtMs": 45000,
+    "endedAtMs": 49000
+  }
+]

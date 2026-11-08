@@ -1,5 +1,6 @@
 import { parseLlmEnv } from "@/lib/env";
 import { createClaudeProvider } from "./providers/claude";
+import { createGeminiProvider } from "./providers/gemini";
 import type { LlmProvider } from "./types";
 
 let cached: LlmProvider | undefined;
@@ -14,10 +15,12 @@ export function getLlm(): LlmProvider {
   switch (env.LLM_PROVIDER) {
     case "claude":
       return (cached = createClaudeProvider(config));
+    case "gemini":
+      return (cached = createGeminiProvider(config));
     default:
       // Other adapters are planned for Week 11 (docs/dev-plan/05-roadmap.md).
       throw new Error(
-        `LLM_PROVIDER "${env.LLM_PROVIDER}" is not implemented yet. Use "claude".`,
+        `LLM_PROVIDER "${env.LLM_PROVIDER}" is not implemented yet. Use "claude" or "gemini".`,
       );
   }
 }

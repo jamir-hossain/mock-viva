@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/ai/providers/gemini", () => ({
+  createGeminiProvider: (c: { model: string }) => ({
+    name: "gemini",
+    model: c.model,
+  }),
+}));
 vi.mock("@/lib/ai/providers/claude", () => ({
   createClaudeProvider: (c: { model: string }) => ({
     name: "claude",
@@ -25,6 +31,11 @@ describe("getLlm", () => {
     const a = getLlm();
     expect(a).toMatchObject({ name: "claude", model: "m1" });
     expect(getLlm()).toBe(a);
+  });
+
+  it("builds the Gemini provider when LLM_PROVIDER is gemini", () => {
+    process.env.LLM_PROVIDER = "gemini";
+    expect(getLlm()).toMatchObject({ name: "gemini", model: "m1" });
   });
 
   it("fails clearly when configuration is missing", () => {

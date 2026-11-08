@@ -174,11 +174,13 @@ export interface TranscriptTurn {
 
 // Runs in the browser
 export interface VoiceProviderClient {
+  prepare(): Promise<void>;      // microphone permission and audio setup, called from a click
   connect(token: string, connectOptions: Record<string, unknown>): Promise<void>;
-  onTurn(handler: (turn: TranscriptTurn) => void): void;
+  onTurn(handler: (turn: TranscriptTurn & { seq: number }) => void): void;
   onPartialCaption(handler: (speaker: TranscriptTurn["speaker"], text: string) => void): void;
   onStatus(handler: (status: "connecting" | "live" | "reconnecting" | "closed" | "error") => void): void;
   sendText(text: string): void;  // e.g. the 1-minute wrap-up notice
+  setMuted(muted: boolean): void;
   disconnect(): Promise<void>;
 }
 ```

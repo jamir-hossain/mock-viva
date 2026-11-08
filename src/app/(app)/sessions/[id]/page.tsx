@@ -78,14 +78,13 @@ async function SessionContent({ params }: { params: Promise<{ id: string }> }) {
               "This session could not be prepared. Create a new one.")}
         </Alert>
       ) : null}
-      {session.status === "ready" ? (
-        <Alert tone="info">
-          The live call screen is not available yet in this version, so the call
-          cannot be started from here.
-        </Alert>
-      ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
+        {session.status === "ready" ? (
+          <ButtonLink href={`/sessions/${session.id}/call`}>
+            Start call
+          </ButtonLink>
+        ) : null}
         {hasReport ? (
           <ButtonLink href={`/sessions/${session.id}/report`}>
             View report

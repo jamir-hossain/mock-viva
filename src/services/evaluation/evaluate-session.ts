@@ -97,10 +97,7 @@ async function askModel(
   const { system, prompt } = buildEvaluationPrompt({
     mode: session.mode,
     language: session.language,
-    questions: questions.map((q) => ({
-      ...q,
-      sourceSection: q.sourceSection ?? undefined,
-    })),
+    questions: toPromptQuestions(questions),
     turns,
     materials: materials.map((m) => ({
       title: m.title,
@@ -161,4 +158,17 @@ function normalizeResults(output: EvaluationOutput, questions: PlanQuestion[]) {
     }
     return result;
   });
+}
+
+// Fields are copied one by one on purpose. Plan questions from the database are Mongoose
+// subdocuments, and spreading one (`{ ...q }`) drops expectedPoints: that broke the first real
+// evaluation, which the tests with plain objects could not catch.
+export function toPromptQuestions(questions: PlanQuestion[]) {
+  return questions.map((q) => ({
+    id: q.id,
+    topic: q.topic,
+    question: q.question,
+    expectedPoints: [...q.expectedPoints],
+    sourceSection: q.sourceSection ?? undefined,
+  }));
 }

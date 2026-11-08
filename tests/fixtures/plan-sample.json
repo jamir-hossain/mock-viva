@@ -1,0 +1,50 @@
+{
+  "mode": "viva",
+  "language": "en",
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "Database Normalization Definition",
+      "question": "What is the primary purpose of database normalization?",
+      "expectedPoints": [
+        "Organizes tables to reduce redundancy",
+        "Avoids update, insert, and delete anomalies"
+      ],
+      "sourceSection": "1. Database Normalization"
+    },
+    {
+      "id": "q2",
+      "topic": "First Normal Form",
+      "question": "How can you tell if a table is in First Normal Form?",
+      "expectedPoints": [
+        "Every column holds atomic values",
+        "There are no repeating groups"
+      ],
+      "sourceSection": "1.1 First Normal Form"
+    },
+    {
+      "id": "q3",
+      "topic": "Third Normal Form",
+      "question": "Why is eliminating transitive dependency important for achieving Third Normal Form?",
+      "expectedPoints": [
+        "The table must already be in 2NF",
+        "Non-key columns must not depend on other non-key columns"
+      ],
+      "sourceSection": "1.2 Third Normal Form"
+    },
+    {
+      "id": "q4",
+      "topic": "Transactions",
+      "question": "What is a transaction in a database system?",
+      "expectedPoints": ["A unit of work", "It follows the ACID properties"],
+      "sourceSection": "2. Transactions"
+    },
+    {
+      "id": "q5",
+      "topic": "ACID",
+      "question": "What do the ACID properties stand for?",
+      "expectedPoints": ["Atomicity", "Consistency", "Isolation", "Durability"],
+      "sourceSection": "2. Transactions"
+    }
+  ]
+}

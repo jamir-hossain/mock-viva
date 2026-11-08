@@ -271,3 +271,51 @@ describe("runEvaluations", () => {
     expect(order).toEqual(["start a", "end a", "start b", "end b"]);
   });
 });
+
+// Regression: the first real evaluation failed because plan questions are Mongoose subdocuments.
+describe("toPromptQuestions with real Mongoose documents", () => {
+  it("keeps every field, including expectedPoints, of subdocuments from a Plan document", async () => {
+    const { Plan } =
+      await vi.importActual<typeof import("@/models/plan")>("@/models/plan");
+    const { toPromptQuestions } =
+      await import("@/services/evaluation/evaluate-session");
+    const plan = new Plan({
+      sessionId: "507f1f77bcf86cd799439011",
+      model: "m",
+      questions: [
+        {
+          id: "q1",
+          topic: "Norm",
+          question: "What?",
+          difficulty: "easy",
+          expectedPoints: ["a", "b"],
+          sourceSection: "1. Norm",
+        },
+      ],
+    });
+    const out = toPromptQuestions(plan.questions);
+    expect(out).toEqual([
+      {
+        id: "q1",
+        topic: "Norm",
+        question: "What?",
+        expectedPoints: ["a", "b"],
+        sourceSection: "1. Norm",
+      },
+    ]);
+    // The prompt builder can read it (this is the call that threw before the fix).
+    expect(() =>
+      buildEvaluationPrompt({
+        mode: "viva",
+        language: "en",
+        questions: out,
+        turns: [],
+        materials: [],
+      }),
+    ).not.toThrow();
+    // And this is what the old spread did:
+    expect(
+      ({ ...plan.questions[0] } as { expectedPoints?: unknown }).expectedPoints,
+    ).toBeUndefined();
+  });
+});

@@ -1,0 +1,58 @@
+[
+  {
+    "seq": 0,
+    "speaker": "examiner",
+    "text": "Hello! What is the primary purpose of database normalization?",
+    "startedAtMs": 0,
+    "endedAtMs": 4000
+  },
+  {
+    "seq": 1,
+    "speaker": "student",
+    "text": "Um, I think it is about making the database faster? Not really sure.",
+    "startedAtMs": 5000,
+    "endedAtMs": 9000
+  },
+  {
+    "seq": 2,
+    "speaker": "examiner",
+    "text": "Okay. How can you tell if a table is in first normal form?",
+    "startedAtMs": 10000,
+    "endedAtMs": 14000
+  },
+  {
+    "seq": 3,
+    "speaker": "student",
+    "text": "I don't know.",
+    "startedAtMs": 15000,
+    "endedAtMs": 19000
+  },
+  {
+    "seq": 4,
+    "speaker": "examiner",
+    "text": "No problem. What is a transaction in a database system?",
+    "startedAtMs": 20000,
+    "endedAtMs": 24000
+  },
+  {
+    "seq": 5,
+    "speaker": "student",
+    "text": "It is when someone pays money, like a bank transaction.",
+    "startedAtMs": 25000,
+    "endedAtMs": 29000
+  },
+  {
+    "seq": 6,
+    "speaker": "examiner",
+    "text": "Hmm, in databases. A unit of work. What do the ACID properties stand for?",
+    "startedAtMs": 30000,
+    "endedAtMs": 34000
+  },
+  {
+    "seq": 7,
+    "speaker": "student",
+    "text": "Atomicity maybe. I forget the rest.",
+    "startedAtMs": 35000,
+    "endedAtMs": 39000
+  }
+]

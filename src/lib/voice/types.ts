@@ -32,3 +32,26 @@ export interface TranscriptTurn {
   startedAtMs: number; // offset from call start
   endedAtMs: number;
 }
+
+export type VoiceStatus =
+  "connecting" | "live" | "reconnecting" | "closed" | "error";
+
+// Runs in the browser. Everything provider-specific stays behind this interface
+// (docs/dev-plan/01-architecture.md), so the call screen works with any provider.
+export interface VoiceProviderClient {
+  // Asks for the microphone and prepares audio. Call it from a click, so the browser allows sound.
+  prepare(): Promise<void>;
+  connect(
+    token: string,
+    connectOptions: Record<string, unknown>,
+  ): Promise<void>;
+  // A finished turn, in order, with a seq starting at 0 and times relative to the call start.
+  onTurn(handler: (turn: TranscriptTurn & { seq: number }) => void): void;
+  onPartialCaption(
+    handler: (speaker: TranscriptTurn["speaker"], text: string) => void,
+  ): void;
+  onStatus(handler: (status: VoiceStatus) => void): void;
+  sendText(text: string): void; // e.g. the one-minute notice
+  setMuted(muted: boolean): void;
+  disconnect(): Promise<void>;
+}
