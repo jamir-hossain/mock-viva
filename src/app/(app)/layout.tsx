@@ -9,7 +9,7 @@ import { UserMenu } from "@/components/user-menu";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <header className="border-b border-foreground/10">
+      <header className="border-b border-foreground/10 print:hidden">
         {/* On a phone the menu drops to its own row and scrolls sideways instead of overflowing. */}
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <Link href="/dashboard" className="text-lg font-semibold">

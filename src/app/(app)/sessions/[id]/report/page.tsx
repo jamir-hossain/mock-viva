@@ -14,7 +14,10 @@ export default function ReportPage({ params }: { params: Params }) {
       <Suspense fallback={<p role="status">Loading report…</p>}>
         <Report params={params} />
       </Suspense>
-      <Link href="/history" className="inline-block text-sm underline">
+      <Link
+        href="/history"
+        className="inline-block text-sm underline print:hidden"
+      >
         Back to history
       </Link>
     </div>

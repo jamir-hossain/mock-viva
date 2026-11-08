@@ -17,25 +17,36 @@ export function Bars({
   first: string;
   last: string;
 }) {
+  const showValues = bars.length <= 12;
   return (
     <figure className="space-y-2">
       <div
         role="img"
         aria-label={`${label}, ${bars.length} sessions, from ${first} to ${last}`}
-        className="flex h-32 items-end gap-1"
+        className="flex h-40 items-end gap-1 pt-4"
       >
         {bars.map((b) => (
           <div
             key={b.key}
             title={b.title}
-            className={`min-w-1 flex-1 rounded-t-sm ${b.value === null ? "bg-foreground/10" : "bg-foreground/70"}`}
-            style={{
-              height:
-                b.value === null
-                  ? "2px"
-                  : `${Math.max(4, Math.min(100, (b.value / max) * 100))}%`,
-            }}
-          />
+            className="flex h-full min-w-1 flex-1 flex-col items-center justify-end gap-1"
+          >
+            {/* With many bars there is no room for numbers; the title and the table still have them. */}
+            {showValues && b.value !== null ? (
+              <span className="text-[10px] leading-none text-foreground/70">
+                {b.value}
+              </span>
+            ) : null}
+            <div
+              className={`w-full rounded-t-sm ${b.value === null ? "bg-foreground/10" : "bg-foreground/70"}`}
+              style={{
+                height:
+                  b.value === null
+                    ? "2px"
+                    : `${Math.max(4, Math.min(100, (b.value / max) * 100))}%`,
+              }}
+            />
+          </div>
         ))}
       </div>
       <figcaption className="flex justify-between text-xs text-foreground/60">

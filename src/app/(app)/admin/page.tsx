@@ -101,7 +101,7 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
           </nav>
         </div>
 
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Sessions" value={number(usage.totalSessions)} />
           <Stat label="Call minutes" value={number(usage.totalMinutes)} />
           <Stat label="Failed sessions" value={number(usage.failedSessions)} />
@@ -118,7 +118,7 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
                 : undefined
             }
           />
-        </dl>
+        </ul>
 
         {usage.totalSessions === 0 ? (
           <EmptyState title="No sessions in this period">
@@ -352,10 +352,12 @@ function Stat({
   hint?: string;
 }) {
   return (
-    <Card className="p-4">
-      <dt className="text-xs text-foreground/60">{label}</dt>
-      <dd className="text-2xl font-semibold">{value}</dd>
-      {hint ? <p className="text-xs text-foreground/60">{hint}</p> : null}
-    </Card>
+    <li>
+      <Card className="h-full p-4">
+        <p className="text-xs text-foreground/60">{label}</p>
+        <p className="text-2xl font-semibold">{value}</p>
+        {hint ? <p className="text-xs text-foreground/60">{hint}</p> : null}
+      </Card>
+    </li>
   );
 }

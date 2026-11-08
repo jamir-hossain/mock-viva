@@ -25,6 +25,8 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 **2026-11-08, account page.** Found while testing it: Next.js keeps the page you leave in memory, hidden, so a typed password could stay in the DOM after leaving; the delete form now clears it. Also an e2e finding: `getByLabel("Password")` can match that hidden page, so tests use `exact: true` after a navigation.
 
+**2026-11-08, optional features.** Personas, speaking metrics, score disputes, weak-topic review, progress charts and the printable report were built and checked with real data in the browser on the Docker app (QA accounts, deleted afterwards: the delete removed their sessions, reports, disputes and topic scores). Bugs found by real runs: Mongoose needs `updatePipeline: true` for the topic update (mocks missed it); Bangla vowel signs are Unicode marks, so a letters-only word regex split Bangla words (caught by a test).
+
 **Not verified yet:** the OpenAI adapters (no key), the Claude adapter (no key), the live call in a browser (microphone, echo, captions on screen, a 20-minute call), the report, history and call pages in a browser, Postman.
 
 **How ticking works.** A box is ticked when the item is committed, its automated tests pass, and it has been run for real: either in the local Docker setup, or (until Docker has been run) as the built app against a real MongoDB replica set, as on 2026-11-08. This was agreed on 2026-11-08. Ticked items noted as "not yet run in Docker" must be re-checked after the first `docker compose up --build`. Items left unticked still have something unverified (a real AI key, a browser, or the code is not built).
@@ -144,7 +146,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 - [ ] Remaining LLM adapters (Claude, OpenAI, Gemini, OpenRouter) tested with the prompt fixtures _(OpenAI and OpenRouter text adapters (one shared `chat-completions.ts`) unit-tested with a fake `fetch`; OpenRouter also run for real (plan EN/BN, 3 evaluation fixtures, bad-model error); OpenAI and Claude still have no real key)_
 - [ ] API tests for auth, ownership, and status rules
 - [ ] Security checklist completed _(done and checked 2026-11-08: bcrypt cost 12; keys only on the server (a production build with canary secrets: none in the client bundle); every route authenticated and checks ownership/role (tests); Zod everywhere; content-sniffed uploads with size, decompression and page limits; private R2 with signed short links; expected answers kept out of the browser; rate limits on register, login, uploads (20 per hour) and session creation (10 per hour); prompt-injection tags in the prompts; privacy note on the landing page; basic security headers. Still open: Atlas network and user settings (no Atlas used), a Content-Security-Policy (see known issues), and a final read-through by a person)_
-- [ ] Responsive and accessibility pass
+- [x] Responsive and accessibility pass _(axe-core 4.10 on every page at 1280 and 375 px: landing, login, register, dashboard, materials, new material, new session, session detail, call screen before the call, history, progress, account, report, admin, both not-found pages; found and fixed: invalid definition lists on the report and admin cards, missing h1 on the not-found pages, a sideways scroll on the admin table; no page scrolls sideways. Not covered by a scan: the call screen during a live call and the scanned-PDF error states; no screen reader or keyboard-only walkthrough by a person)_
 - [x] Playwright smoke test _(`e2e/smoke.spec.ts`, 7 tests, plus `e2e/call.spec.ts` with real AI; verified in a real Chromium on 2026-11-08 with the real app and real Gemini; not yet run in Docker)_
 - [ ] Device and network test matrix completed
 - [ ] Usability test with at least 5 classmates
@@ -205,8 +207,8 @@ Tick when the feature is complete end to end.
 - [x] 03: Progress Charts _(`/progress`: score per session, speaking pace, topic bars; plain bars with table fallbacks; unit-tested, not yet seen in a browser)_
 - [x] 04: Weak-Topic Review _(topic scores saved with each report (last 3 sessions averaged); the weakest topics are added to the next plan for the same materials; real MongoDB check of the atomic update, parallel evaluations and the delete cascade; the effect on real plans has not been seen with a real model)_
 - [x] 05: Score Dispute Button _(student flags a question with a comment; admin list and review in `/admin`; deleted with the session and the account; unit-tested, not yet seen in a browser)_
-- [ ] 06: Downloadable PDF Report
-- [ ] 07: Usage Credits (beyond the MVP minute limit)
+- [x] 06: Downloadable PDF Report _("Download as PDF" on the report opens the print window with a print layout; a real PDF was generated from the Docker app and read: summary, scores, speaking, covered/missed, feedback; no menu, buttons or transcript; done in the browser instead of a PDF route, see 03-api-spec.md)_
+- [x] 07: Usage Credits _(the monthly minute allowance per user, set by an admin, shown on the dashboard and new-session page, refused when empty; this is the whole feature in the proposal. Credits beyond the limit and plans belong to the future billing phase)_
 
 ## Follow-ups
 

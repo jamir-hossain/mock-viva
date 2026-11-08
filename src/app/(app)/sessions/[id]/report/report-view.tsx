@@ -36,6 +36,7 @@ type Report = {
     startedAtMs: number;
   }[];
   recordingAvailable: boolean;
+  createdAt: string | null;
 };
 type State =
   | { kind: "loading" }
@@ -161,6 +162,12 @@ export function ReportView({ id }: { id: string }) {
 
   return (
     <div className="space-y-8">
+      <p className="hidden text-xs text-foreground/60 print:block">
+        MockTalk practice report
+        {report.createdAt
+          ? ` · ${new Date(report.createdAt).toLocaleDateString("en-GB")}`
+          : ""}
+      </p>
       <div className="flex items-end gap-4">
         <h1 className="text-2xl font-semibold">Your report</h1>
         <p
@@ -174,7 +181,21 @@ export function ReportView({ id }: { id: string }) {
 
       <p>{report.summary}</p>
 
-      {report.recordingAvailable ? <RecordingPlayer id={id} /> : null}
+      <div className="print:hidden">
+        <Button variant="secondary" onClick={() => window.print()}>
+          Download as PDF
+        </Button>
+        <p className="mt-1 text-xs text-foreground/60">
+          Opens your browser&apos;s print window: choose &quot;Save as
+          PDF&quot;.
+        </p>
+      </div>
+
+      {report.recordingAvailable ? (
+        <div className="print:hidden">
+          <RecordingPlayer id={id} />
+        </div>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
@@ -192,15 +213,17 @@ export function ReportView({ id }: { id: string }) {
           <h2 id="speaking-heading" className="text-lg font-medium">
             How you spoke
           </h2>
-          <dl className="grid gap-3 sm:grid-cols-3">
+          <ul className="grid gap-3 sm:grid-cols-3">
             {speakingTips(report.speakingMetrics).map((t) => (
-              <Card key={t.label} className="space-y-1 p-4">
-                <dt className="text-xs text-foreground/60">{t.label}</dt>
-                <dd className="text-lg font-semibold">{t.value}</dd>
-                <p className="text-xs text-foreground/70">{t.tip}</p>
-              </Card>
+              <li key={t.label}>
+                <Card className="h-full space-y-1 p-4">
+                  <p className="text-xs text-foreground/60">{t.label}</p>
+                  <p className="text-lg font-semibold">{t.value}</p>
+                  <p className="text-xs text-foreground/70">{t.tip}</p>
+                </Card>
+              </li>
             ))}
-          </dl>
+          </ul>
           <p className="text-xs text-foreground/60">
             Worked out from the transcript and its timing, so treat it as a
             guide. It does not change your score.
@@ -218,7 +241,7 @@ export function ReportView({ id }: { id: string }) {
           </p>
         ) : null}
         {asked.map((q, i) => (
-          <Card key={q.questionId} className="space-y-2">
+          <Card key={q.questionId} className="space-y-2 break-inside-avoid">
             <div className="flex items-start justify-between gap-3">
               <p className="font-medium">
                 {i + 1}. {q.question ?? q.questionId}
@@ -243,11 +266,15 @@ export function ReportView({ id }: { id: string }) {
                 <List items={q.missedPoints} empty="Nothing missed." />
               </div>
             </div>
-            <DisputeForm
-              reportId={report.id}
-              questionId={q.questionId}
-              alreadyFlagged={report.disputedQuestionIds.includes(q.questionId)}
-            />
+            <div className="print:hidden">
+              <DisputeForm
+                reportId={report.id}
+                questionId={q.questionId}
+                alreadyFlagged={report.disputedQuestionIds.includes(
+                  q.questionId,
+                )}
+              />
+            </div>
           </Card>
         ))}
         {notAsked > 0 ? (
@@ -258,7 +285,7 @@ export function ReportView({ id }: { id: string }) {
         ) : null}
       </section>
 
-      <section aria-labelledby="transcript-heading">
+      <section aria-labelledby="transcript-heading" className="print:hidden">
         <details className="rounded-lg border border-foreground/15 p-4">
           <summary
             id="transcript-heading"
