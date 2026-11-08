@@ -4,6 +4,9 @@ services:
   mongo:
     image: mongo:8
     restart: unless-stopped
+    environment:
+      # Workaround added after running this on a recent Linux kernel: MongoDB crashes without it.
+      - GLIBC_TUNABLES=glibc.pthread.rseq=1
     # A single-node replica set, because MongoDB transactions (CLAUDE.md rule 9) need one.
     command: ["--replSet", "rs0", "--bind_ip_all"]
     # Bound to localhost only: this dev database has no password.
@@ -39,6 +42,9 @@ services:
       # Overrides any MONGODB_URI in .env.local: inside Docker the host is "mongo", not localhost.
       MONGODB_URI: mongodb://mongo:27017/mocktalk-dev?replicaSet=rs0
       AUTH_TRUST_HOST: "true"
+      # Keep pnpm's package cache inside the node_modules volume. Otherwise it is created in the project
+      # folder (.pnpm-store), because the cache and node_modules would be on different file systems.
+      npm_config_store_dir: /app/node_modules/.pnpm-store
       WATCHPACK_POLLING: "false"
     volumes:
       - .:/app

@@ -4,3 +4,4 @@ node_modules
 .context
 .env*
 !.env.example
+.pnpm-store
