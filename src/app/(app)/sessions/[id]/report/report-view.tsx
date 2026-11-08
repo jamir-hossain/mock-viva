@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, Card } from "@/components/ui/feedback";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
+import { speakingTips, type SpeakingMetrics } from "@/lib/speaking";
 import { RecordingPlayer } from "./recording-player";
 
 type QuestionResult = {
@@ -24,6 +25,13 @@ type Report = {
   strengths: string[];
   improvements: string[];
   questionResults: QuestionResult[];
+  speakingMetrics: SpeakingMetrics | null;
+  transcript: {
+    seq: number;
+    speaker: "examiner" | "student";
+    text: string;
+    startedAtMs: number;
+  }[];
   recordingAvailable: boolean;
 };
 type State =
@@ -176,6 +184,27 @@ export function ReportView({ id }: { id: string }) {
         </Card>
       </div>
 
+      {report.speakingMetrics ? (
+        <section aria-labelledby="speaking-heading" className="space-y-3">
+          <h2 id="speaking-heading" className="text-lg font-medium">
+            How you spoke
+          </h2>
+          <dl className="grid gap-3 sm:grid-cols-3">
+            {speakingTips(report.speakingMetrics).map((t) => (
+              <Card key={t.label} className="space-y-1 p-4">
+                <dt className="text-xs text-foreground/60">{t.label}</dt>
+                <dd className="text-lg font-semibold">{t.value}</dd>
+                <p className="text-xs text-foreground/70">{t.tip}</p>
+              </Card>
+            ))}
+          </dl>
+          <p className="text-xs text-foreground/60">
+            Worked out from the transcript and its timing, so treat it as a
+            guide. It does not change your score.
+          </p>
+        </section>
+      ) : null}
+
       <section aria-labelledby="questions-heading" className="space-y-3">
         <h2 id="questions-heading" className="text-lg font-medium">
           Question by question
@@ -220,8 +249,46 @@ export function ReportView({ id }: { id: string }) {
           </p>
         ) : null}
       </section>
+
+      <section aria-labelledby="transcript-heading">
+        <details className="rounded-lg border border-foreground/15 p-4">
+          <summary
+            id="transcript-heading"
+            className="cursor-pointer text-lg font-medium"
+          >
+            Transcript ({report.transcript.length} turns)
+          </summary>
+          {report.transcript.length === 0 ? (
+            <p className="mt-3 text-sm text-foreground/60">
+              No transcript was saved for this session.
+            </p>
+          ) : (
+            <ol className="mt-3 space-y-3 text-sm">
+              {report.transcript.map((turn) => (
+                <li key={turn.seq} className="flex gap-3">
+                  <span className="w-20 shrink-0 text-xs text-foreground/60">
+                    {clock(turn.startedAtMs)}
+                  </span>
+                  <p>
+                    <span className="font-medium">
+                      {turn.speaker === "examiner" ? "Examiner" : "You"}:
+                    </span>{" "}
+                    {turn.text}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </details>
+      </section>
     </div>
   );
+}
+
+// 75000 -> "1:15"
+function clock(ms: number) {
+  const total = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
 function List({ items, empty }: { items: string[]; empty: string }) {

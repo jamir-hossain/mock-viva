@@ -65,7 +65,7 @@ const input = {
   language: "en" as const,
   durationSec: 300 as const,
   recordingConsent: true,
-  persona: "friendly_examiner",
+  persona: "friendly_examiner" as const,
 };
 const material = (over = {}) => ({
   _id: id(MAT),

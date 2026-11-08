@@ -5,6 +5,7 @@ import {
   type EvaluationOutput,
 } from "@/lib/ai/schemas";
 import { connectDb, withTransaction } from "@/lib/db";
+import { calculateSpeakingMetrics } from "@/lib/speaking";
 import { Material } from "@/models/material";
 import { Plan } from "@/models/plan";
 import { Report } from "@/models/report";
@@ -44,6 +45,8 @@ export async function evaluateSession(sessionId: string): Promise<void> {
 
     const questionResults = normalizeResults(evaluated.output, questions);
     const overallScore = calculateOverallScore(questionResults);
+    // From the transcript and its timing, not from the AI, so it never changes the score.
+    const speakingMetrics = calculateSpeakingMetrics(turns) ?? undefined;
 
     // The report and the status change are saved together.
     await withTransaction(async (tx) => {
@@ -57,6 +60,7 @@ export async function evaluateSession(sessionId: string): Promise<void> {
             strengths: evaluated.output.strengths,
             improvements: evaluated.output.improvements,
             questionResults,
+            speakingMetrics,
             ...evaluated.meta,
           },
         ],

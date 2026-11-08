@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/errors";
+import { PERSONA_KEYS } from "@/lib/personas";
 
 const requireUser = vi.hoisted(() => vi.fn());
 const svc = vi.hoisted(() => ({
@@ -103,6 +104,18 @@ describe("POST /api/sessions", () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error.code).toBe("VALIDATION_ERROR");
     expect(svc.createSession).not.toHaveBeenCalled();
+  });
+
+  it("accepts every persona in the catalog", async () => {
+    svc.createSession.mockResolvedValue({ id: "s1" });
+    for (const persona of PERSONA_KEYS) {
+      const res = await POST(post({ ...body, persona }));
+      expect(res.status).toBe(201);
+      expect(svc.createSession).toHaveBeenLastCalledWith(
+        "u1",
+        expect.objectContaining({ persona }),
+      );
+    }
   });
 
   it.each([

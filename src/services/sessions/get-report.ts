@@ -2,6 +2,7 @@ import { ApiError } from "@/lib/errors";
 import { Plan } from "@/models/plan";
 import { Recording } from "@/models/recording";
 import { Report } from "@/models/report";
+import { Turn } from "@/models/turn";
 import { scheduleEvaluation } from "@/services/evaluation/schedule-evaluation";
 import { cleanupSessions } from "./cleanup-sessions";
 import { getOwnedSession } from "./get-owned-session";
@@ -51,9 +52,14 @@ export async function getReport(
   })
     .select("_id")
     .lean();
+  // The session was found through the owner above, so its turns belong to the owner too.
+  const turns = await Turn.find({ sessionId: session._id })
+    .sort({ seq: 1 })
+    .select("seq speaker text startedAtMs endedAtMs")
+    .lean();
   return {
     ready: true,
-    report: toReportDto(report, questionById, Boolean(recording)),
+    report: toReportDto(report, questionById, Boolean(recording), turns),
   };
 }
 
@@ -71,6 +77,11 @@ type ReportLike = {
     missedPoints: string[];
     feedback: string;
   }[];
+  speakingMetrics?: {
+    wordsPerMinute?: number | null;
+    fillerWordCount?: number | null;
+    longPauseCount?: number | null;
+  } | null;
   createdAt?: Date;
 };
 
@@ -81,6 +92,13 @@ function toReportDto(
     { topic: string; question: string; difficulty: string }
   >,
   recordingAvailable: boolean,
+  turns: {
+    seq: number;
+    speaker: string;
+    text: string;
+    startedAtMs: number;
+    endedAtMs: number;
+  }[] = [],
 ) {
   return {
     sessionId: report.sessionId.toString(),
@@ -98,6 +116,21 @@ function toReportDto(
       coveredPoints: r.coveredPoints,
       missedPoints: r.missedPoints,
       feedback: r.feedback,
+    })),
+    // Older reports, and calls without any answer, have none.
+    speakingMetrics: report.speakingMetrics
+      ? {
+          wordsPerMinute: report.speakingMetrics.wordsPerMinute ?? null,
+          fillerWordCount: report.speakingMetrics.fillerWordCount ?? 0,
+          longPauseCount: report.speakingMetrics.longPauseCount ?? 0,
+        }
+      : null,
+    transcript: turns.map((t) => ({
+      seq: t.seq,
+      speaker: t.speaker as "examiner" | "student",
+      text: t.text,
+      startedAtMs: t.startedAtMs,
+      endedAtMs: t.endedAtMs,
     })),
     recordingAvailable,
     createdAt: report.createdAt ?? null,

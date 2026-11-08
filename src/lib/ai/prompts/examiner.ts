@@ -1,3 +1,5 @@
+import { personaFor } from "@/lib/personas";
+
 type ExaminerSession = {
   mode: "viva" | "interview";
   language: "en" | "bn";
@@ -23,7 +25,7 @@ export function buildExaminerInstructions(
 ): string {
   const language = LANGUAGE_NAMES[session.language];
   const minutes = Math.round(session.durationSec / 60);
-  const persona = session.persona.replace(/_/g, " ");
+  const persona = personaFor(session.persona);
 
   const list = questions
     .map((q, i) => {
@@ -38,7 +40,7 @@ export function buildExaminerInstructions(
     .join("\n");
 
   return [
-    `You are a ${persona} conducting a ${session.mode} practice session with a university student.`,
+    `You are a ${persona.phrase} conducting a ${session.mode} practice session with a university student.`,
     `Speak only in ${language}. Keep technical terms in English if the student uses them.`,
     `The session lasts ${minutes} minutes.`,
     "",
@@ -51,6 +53,9 @@ export function buildExaminerInstructions(
     '- Never tell the student their score. You may say "okay" or "good" briefly.',
     "- Stay within the topics below. If the student asks about something else, say it is outside this session's material and return to the questions.",
     '- When you receive the message "ONE_MINUTE_LEFT", finish the current question, then close politely with a one-sentence recap.',
+    "",
+    "Your style (it changes your tone only, never what counts as a correct answer):",
+    ...persona.style.map((line) => `- ${line}`),
     "",
     "Questions, in order:",
     list,

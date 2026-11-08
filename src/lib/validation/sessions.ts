@@ -1,3 +1,4 @@
+import { DEFAULT_PERSONA, PERSONA_KEYS } from "@/lib/personas";
 import { z } from "zod";
 import {
   durationSecSchema,
@@ -24,11 +25,7 @@ export const createSessionSchema = z.object({
   language: languageSchema,
   durationSec: durationSecSchema,
   recordingConsent: z.boolean().default(false),
-  persona: z
-    .string()
-    .trim()
-    .regex(/^[a-z_]{1,40}$/, "Invalid persona")
-    .default("friendly_examiner"),
+  persona: z.enum(PERSONA_KEYS, "Invalid persona").default(DEFAULT_PERSONA),
 });
 export type CreateSessionInput = z.infer<typeof createSessionSchema>;
 

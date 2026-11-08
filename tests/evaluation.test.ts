@@ -208,6 +208,53 @@ describe("evaluateSession", () => {
     );
   });
 
+  it("saves speaking metrics worked out from the transcript, without them touching the score", async () => {
+    const words = (n: number) =>
+      Array.from({ length: n }, (_, i) => `w${i}`).join(" ");
+    m.Turn.find.mockReturnValue(
+      sorted([
+        {
+          seq: 0,
+          speaker: "examiner",
+          text: "Q1",
+          startedAtMs: 0,
+          endedAtMs: 500,
+        },
+        {
+          seq: 1,
+          speaker: "student",
+          text: `um ${words(59)}`,
+          startedAtMs: 1000,
+          endedAtMs: 31_000,
+        },
+      ]),
+    );
+    await evaluateSession(SID);
+    const saved = m.Report.create.mock.calls[0][0][0];
+    expect(saved.speakingMetrics).toEqual({
+      wordsPerMinute: 120,
+      fillerWordCount: 1,
+      longPauseCount: 0,
+    });
+    expect(saved.overallScore).toBe(80);
+  });
+
+  it("saves no speaking metrics when the student never spoke", async () => {
+    m.Turn.find.mockReturnValue(
+      sorted([
+        {
+          seq: 0,
+          speaker: "examiner",
+          text: "Hi",
+          startedAtMs: 0,
+          endedAtMs: 1,
+        },
+      ]),
+    );
+    await evaluateSession(SID);
+    expect(m.Report.create.mock.calls[0][0][0].speakingMetrics).toBeUndefined();
+  });
+
   it("does not call the AI when the student never answered, and scores 0", async () => {
     m.Turn.find.mockReturnValue(
       sorted([{ seq: 0, speaker: "examiner", text: "Hi" }]),

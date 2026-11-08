@@ -31,6 +31,38 @@ describe("buildExaminerInstructions", () => {
     expect(text).toContain("ONE_MINUTE_LEFT");
   });
 
+  it("each persona changes the style lines but keeps the rules and the scoring untouched", () => {
+    const styles = (
+      [
+        "friendly_examiner",
+        "strict_professor",
+        "technical_lead",
+        "hr_interviewer",
+      ] as const
+    ).map((persona) =>
+      buildExaminerInstructions({ ...session, persona }, questions),
+    );
+    expect(new Set(styles).size).toBe(4);
+    expect(styles[1]).toContain("strict professor conducting a viva");
+    expect(styles[1]).toContain("Do not praise");
+    expect(styles[3]).toContain("HR interviewer conducting a viva");
+    for (const text of styles) {
+      expect(text).toContain(
+        "it changes your tone only, never what counts as a correct answer",
+      );
+      expect(text).toContain("Never tell the student their score");
+      expect(text).toContain("ONE_MINUTE_LEFT");
+    }
+  });
+
+  it("falls back to the friendly examiner for an unknown stored persona", () => {
+    const text = buildExaminerInstructions(
+      { ...session, persona: "removed_persona" as never },
+      questions,
+    );
+    expect(text).toContain("friendly examiner conducting a viva");
+  });
+
   it("leaves the expected points out by default (they are the answers)", () => {
     expect(buildExaminerInstructions(session, questions)).not.toContain(
       "SECRET POINT A",

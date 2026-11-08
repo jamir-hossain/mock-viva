@@ -6,6 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Select } from "@/components/ui/field";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
+import {
+  DEFAULT_PERSONA,
+  PERSONAS,
+  PERSONA_KEYS,
+  type PersonaKey,
+} from "@/lib/personas";
 
 const MAX_MATERIALS = 5; // same limit as the server
 const DURATIONS = [300, 600, 1200] as const;
@@ -27,6 +33,7 @@ export function SessionForm({
     materials.length === 1 ? [materials[0].id] : [],
   );
   const [durationSec, setDurationSec] = useState<number>(300);
+  const [persona, setPersona] = useState<PersonaKey>(DEFAULT_PERSONA);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -58,6 +65,7 @@ export function SessionForm({
           mode: form.get("mode"),
           language: form.get("language"),
           durationSec,
+          persona: form.get("persona"),
           recordingConsent: form.get("recordingConsent") === "on",
         }),
       });
@@ -115,6 +123,23 @@ export function SessionForm({
           <option value="bn">Bangla</option>
         </Select>
       </div>
+
+      <Select
+        id="persona"
+        label="Examiner style"
+        value={persona}
+        onChange={(e) => setPersona(e.target.value as PersonaKey)}
+      >
+        {PERSONA_KEYS.map((key) => (
+          <option key={key} value={key}>
+            {PERSONAS[key].label}
+          </option>
+        ))}
+      </Select>
+      <p className="-mt-3 text-xs text-foreground/60">
+        {PERSONAS[persona].summary} The style changes how the examiner speaks,
+        not how you are scored.
+      </p>
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Length</legend>

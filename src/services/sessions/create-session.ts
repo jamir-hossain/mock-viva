@@ -2,6 +2,7 @@ import { getLlm } from "@/lib/ai/llm";
 import { buildPlanPrompt } from "@/lib/ai/prompts/plan";
 import { planOutputSchema } from "@/lib/ai/schemas";
 import { connectDb, withTransaction } from "@/lib/db";
+import { personaFor } from "@/lib/personas";
 import { ApiError } from "@/lib/errors";
 import type { CreateSessionInput } from "@/lib/validation/sessions";
 import { Material } from "@/models/material";
@@ -109,7 +110,7 @@ async function generatePlanOrFail(
       mode: input.mode,
       language: input.language,
       durationSec: input.durationSec,
-      persona: input.persona.replace(/_/g, " "),
+      persona: personaFor(input.persona).phrase,
       materials: materials.map((m) => ({
         title: m.title,
         kind: m.kind,
