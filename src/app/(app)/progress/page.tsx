@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { ButtonLink } from "@/components/ui/button";
+import Link from 'next/link'
 import { Card, EmptyState, PageSkeleton } from "@/components/ui/feedback";
 import { getPageUser } from "@/lib/page-auth";
 import { getProgress } from "@/services/progress/get-progress";
@@ -31,7 +31,7 @@ async function ProgressContent() {
         <p className="mb-3">
           Your scores and topics appear here after your first scored call.
         </p>
-        <ButtonLink href="/sessions/new">Start a session</ButtonLink>
+        <Link href="/sessions/new">Start a session</Link>
       </EmptyState>
     );
   }

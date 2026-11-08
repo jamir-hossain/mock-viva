@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, PageSkeleton } from "@/components/ui/feedback";
 import { getPageUser } from "@/lib/page-auth";
 import { listMaterials } from "@/services/materials/list-materials";
@@ -21,7 +20,7 @@ export default function MaterialsPage() {
     <>
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Study materials</h1>
-        <ButtonLink href="/materials/new">Add material</ButtonLink>
+        <Link href="/materials/new">Add material</Link>
       </div>
       <Suspense fallback={<PageSkeleton />}>
         <MaterialList />

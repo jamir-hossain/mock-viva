@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { StatusBadge } from "@/components/status-badge";
-import { ButtonLink } from "@/components/ui/button";
 import { Card, EmptyState, PageSkeleton } from "@/components/ui/feedback";
 import { getPageUser } from "@/lib/page-auth";
 import { LANGUAGE_LABEL, MODE_LABEL, minutes } from "@/lib/session-labels";
@@ -42,10 +41,10 @@ async function DashboardContent() {
           </p>
         </div>
         <div className="flex gap-3">
-          <ButtonLink href="/sessions/new">New session</ButtonLink>
-          <ButtonLink href="/materials/new" variant="secondary">
+          <Link href="/sessions/new">New session</Link>
+          <Link href="/materials/new" variant="secondary">
             Add material
-          </ButtonLink>
+          </Link>
         </div>
       </Card>
 

@@ -1,5 +1,5 @@
 import { SiteHeader } from "@/components/site-header";
-import { ButtonLink } from "@/components/ui/button";
+import Link from 'next/link'
 
 export default function Home() {
   return (
@@ -15,10 +15,10 @@ export default function Home() {
           report with what you covered and what you missed.
         </p>
         <div className="mt-8 flex gap-3">
-          <ButtonLink href="/register">Get started</ButtonLink>
-          <ButtonLink href="/login" variant="secondary">
+          <Link href="/register">Get started</Link>
+          <Link href="/login" variant="secondary">
             Log in
-          </ButtonLink>
+          </Link>
         </div>
         <section
           aria-labelledby="privacy-heading"

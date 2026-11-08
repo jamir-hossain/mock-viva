@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { ButtonLink } from "@/components/ui/button";
+import Link from 'next/link'
 import { EmptyState, PageSkeleton } from "@/components/ui/feedback";
 import { getPageUser } from "@/lib/page-auth";
 import { listMaterials } from "@/services/materials/list-materials";
@@ -31,7 +31,7 @@ async function NewSessionContent() {
     return (
       <EmptyState title="Add a study material first">
         <p className="mb-3">The examiner asks questions from your material.</p>
-        <ButtonLink href="/materials/new">Add material</ButtonLink>
+        <Link href="/materials/new">Add material</Link>
       </EmptyState>
     );
   }

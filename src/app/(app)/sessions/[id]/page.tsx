@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { StatusBadge } from "@/components/status-badge";
-import { ButtonLink } from "@/components/ui/button";
 import { Alert, Card, PageSkeleton } from "@/components/ui/feedback";
 import { ApiError } from "@/lib/errors";
 import { getPageUser } from "@/lib/page-auth";
@@ -81,14 +80,14 @@ async function SessionContent({ params }: { params: Promise<{ id: string }> }) {
 
       <div className="flex flex-wrap items-center gap-3">
         {session.status === "ready" ? (
-          <ButtonLink href={`/sessions/${session.id}/call`}>
+          <Link href={`/sessions/${session.id}/call`}>
             Start call
-          </ButtonLink>
+          </Link>
         ) : null}
         {hasReport ? (
-          <ButtonLink href={`/sessions/${session.id}/report`}>
+          <Link href={`/sessions/${session.id}/report`}>
             View report
-          </ButtonLink>
+          </Link>
         ) : null}
         <SessionActions
           id={session.id}

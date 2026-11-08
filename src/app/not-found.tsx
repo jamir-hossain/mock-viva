@@ -1,4 +1,4 @@
-import { ButtonLink } from "@/components/ui/button";
+import Link from 'next/link'
 import { EmptyState } from "@/components/ui/feedback";
 
 export default function NotFound() {
@@ -8,9 +8,9 @@ export default function NotFound() {
       <EmptyState title="Page not found">
         <p>The address may be wrong or the page may have moved.</p>
         <div className="mt-4">
-          <ButtonLink href="/" variant="secondary">
+          <Link href="/" variant="secondary">
             Go to the home page
-          </ButtonLink>
+          </Link>
         </div>
       </EmptyState>
     </main>

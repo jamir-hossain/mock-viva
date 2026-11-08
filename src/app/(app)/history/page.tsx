@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { StatusBadge } from "@/components/status-badge";
-import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, PageSkeleton } from "@/components/ui/feedback";
 import { SESSION_STATUSES } from "@/lib/constants";
 import { getPageUser } from "@/lib/page-auth";
@@ -28,7 +27,7 @@ export default function HistoryPage({
     <>
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">History</h1>
-        <ButtonLink href="/sessions/new">New session</ButtonLink>
+        <Link href="/sessions/new">New session</Link>
       </div>
       <Suspense fallback={<PageSkeleton />}>
         <HistoryContent searchParams={searchParams} />
