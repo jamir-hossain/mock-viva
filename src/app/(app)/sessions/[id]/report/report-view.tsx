@@ -34,6 +34,7 @@ type Report = {
     speaker: "examiner" | "student";
     text: string;
     startedAtMs: number;
+    unclear: boolean;
   }[];
   recordingAvailable: boolean;
   createdAt: string | null;
@@ -308,7 +309,13 @@ export function ReportView({ id }: { id: string }) {
                     <span className="font-medium">
                       {turn.speaker === "examiner" ? "Examiner" : "You"}:
                     </span>{" "}
-                    {turn.text}
+                    {turn.unclear ? (
+                      <span className="italic text-foreground/60">
+                        (unclear audio, not scored)
+                      </span>
+                    ) : (
+                      turn.text
+                    )}
                   </p>
                 </li>
               ))}

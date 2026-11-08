@@ -161,6 +161,52 @@ describe("getReport", () => {
     });
   });
 
+  it("marks transcript noise as unclear and keeps a missing pause count as null", async () => {
+    m.Session.findOne.mockResolvedValue(session({ language: "bn" }));
+    m.Report.findOne.mockResolvedValue({
+      ...report,
+      speakingMetrics: {
+        wordsPerMinute: null,
+        fillerWordCount: 0,
+        longPauseCount: null,
+      },
+    });
+    m.Plan.findOne.mockReturnValue(planLean([]));
+    m.Turn.find.mockReturnValue(
+      turnsChain([
+        {
+          seq: 0,
+          speaker: "examiner",
+          text: "জি",
+          startedAtMs: 0,
+          endedAtMs: 10,
+        },
+        {
+          seq: 1,
+          speaker: "student",
+          text: "जी, ठीक है।",
+          startedAtMs: 20,
+          endedAtMs: 20,
+        },
+        {
+          seq: 2,
+          speaker: "student",
+          text: "ভেক্টর একটি তীর",
+          startedAtMs: 30,
+          endedAtMs: 30,
+        },
+      ]),
+    );
+    const out = await getReport(ME, SID);
+    if (!out.ready) throw new Error("expected a report");
+    expect(out.report.transcript.map((x) => x.unclear)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    expect(out.report.speakingMetrics?.longPauseCount).toBeNull();
+  });
+
   it("a report without speaking metrics reports null", async () => {
     m.Session.findOne.mockResolvedValue(session());
     m.Report.findOne.mockResolvedValue(report);

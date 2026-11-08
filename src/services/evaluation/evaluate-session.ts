@@ -6,6 +6,7 @@ import {
 } from "@/lib/ai/schemas";
 import { connectDb, withTransaction } from "@/lib/db";
 import { calculateSpeakingMetrics } from "@/lib/speaking";
+import { withoutUnclearTurns } from "@/lib/transcript-quality";
 import { Material } from "@/models/material";
 import { Plan } from "@/models/plan";
 import { Report } from "@/models/report";
@@ -22,6 +23,9 @@ type PlanQuestion = {
   sourceSection?: string | null;
 };
 
+// The highest score an answer can get when none of the expected points was covered.
+export const MAX_SCORE_WITHOUT_COVERED_POINTS = 2;
+
 // Scores a call that has ended (status `evaluating`) and saves the report. It never throws: it runs
 // in the background after the response, so a failure marks the session `failed` and the student
 // can press "Retry evaluation".
@@ -36,7 +40,11 @@ export async function evaluateSession(sessionId: string): Promise<void> {
 
     const plan = await Plan.findOne({ sessionId: session._id });
     if (!plan) throw new Error("Session has no plan");
-    const turns = await Turn.find({ sessionId: session._id }).sort({ seq: 1 });
+    const allTurns = await Turn.find({ sessionId: session._id }).sort({
+      seq: 1,
+    });
+    // Mis-transcribed fragments are not the student's words: they are neither scored nor measured.
+    const turns = withoutUnclearTurns(allTurns, session.language);
     const questions: PlanQuestion[] = plan.questions;
 
     const hasAnswers = turns.some((t) => t.speaker === "student");
@@ -171,7 +179,13 @@ function normalizeResults(output: EvaluationOutput, questions: PlanQuestion[]) {
         feedback: "",
       };
     }
-    return result;
+    // The model sometimes scores a question 6 or 7 while listing nothing the student covered (for
+    // example credit for "listening"). With no covered point the answer earns at most a small score.
+    const score =
+      result.coveredPoints.length === 0
+        ? Math.min(result.score, MAX_SCORE_WITHOUT_COVERED_POINTS)
+        : result.score;
+    return { ...result, score };
   });
 }
 

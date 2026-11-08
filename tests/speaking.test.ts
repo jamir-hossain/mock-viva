@@ -105,6 +105,43 @@ describe("calculateSpeakingMetrics", () => {
   });
 });
 
+describe("transcripts without real timing", () => {
+  const text = Array.from({ length: 30 }, (_, i) => `w${i}`).join(" ");
+
+  it("gives no pace and no pause count when every student turn starts and ends at the same moment", () => {
+    // What a call produced on 2026-11-08: the transcript only knew when each answer arrived.
+    const m = calculateSpeakingMetrics([
+      t("examiner", "Question?", 3000, 4000),
+      t("student", text, 20_000, 20_000),
+      t("examiner", "Next?", 21_000, 22_000),
+      t("student", text, 44_000, 44_000),
+    ]);
+    expect(m).toEqual({
+      wordsPerMinute: null,
+      fillerWordCount: 0,
+      longPauseCount: null,
+    });
+  });
+
+  it("still counts filler words, which do not need timing", () => {
+    const m = calculateSpeakingMetrics([
+      t("student", "um, uh, answer", 5000, 5000),
+    ]);
+    expect(m?.fillerWordCount).toBe(2);
+    expect(m?.longPauseCount).toBeNull();
+  });
+
+  it("explains a missing pause count instead of showing a number", () => {
+    const tip = speakingTips({
+      wordsPerMinute: null,
+      fillerWordCount: 0,
+      longPauseCount: null,
+    })[2];
+    expect(tip.value).toBe("Not measured");
+    expect(tip.tip).toMatch(/no timing/i);
+  });
+});
+
 describe("speakingTips", () => {
   it("describes slow, good and fast pace and explains a missing pace", () => {
     const pace = (wordsPerMinute: number | null) =>

@@ -157,7 +157,7 @@ describe("evaluateSession", () => {
   });
   const turns = [
     { seq: 0, speaker: "examiner", text: "Q1" },
-    { seq: 1, speaker: "student", text: "A1" },
+    { seq: 1, speaker: "student", text: "Normalization removes redundancy" },
   ];
   const sorted = (data: unknown) => ({ sort: async () => data });
 
@@ -330,7 +330,8 @@ describe("evaluateSession", () => {
     const logged = JSON.stringify(
       (console.error as unknown as { mock: { calls: unknown[] } }).mock.calls,
     );
-    expect(logged).not.toContain("A1");
+    expect(logged).not.toContain("Normalization removes redundancy");
+    expect(logged).not.toContain("Q1");
   });
 });
 
@@ -408,11 +409,184 @@ describe("evaluation prompt rules against invented credit", () => {
     materials: [],
   });
 
+  it("tells the model not to give credit for politeness, listening or asking for a repeat", () => {
+    const { prompt } = buildEvaluationPrompt({
+      mode: "viva",
+      language: "bn",
+      questions: [],
+      turns: [],
+      materials: [],
+    });
+    expect(prompt).toContain(
+      "A score above 2 needs at least one covered point",
+    );
+    expect(prompt).toMatch(/asking the examiner to repeat or explain/);
+  });
+
   it("tells the model an unanswered question is not asked, and to credit only the student's own words", () => {
     expect(prompt).toMatch(/call ended before the student answered/);
     expect(prompt).toMatch(
       /Never fill in an answer from the expected points or the material/,
     );
     expect(prompt).toMatch(/only the examiner said/);
+  });
+});
+
+describe("evaluateSession: consistency of scores and transcript noise", () => {
+  const SID = "607f1f77bcf86cd799439012";
+  const id = (s: string) => ({ toString: () => s });
+  const session = {
+    _id: id(SID),
+    userId: id("507f1f77bcf86cd799439011"),
+    mode: "viva",
+    language: "bn",
+    materialIds: [],
+  };
+  const questions = [
+    {
+      id: "q1",
+      topic: "t",
+      question: "?",
+      expectedPoints: ["a", "b"],
+      sourceSection: "s",
+    },
+    {
+      id: "q2",
+      topic: "t",
+      question: "?",
+      expectedPoints: ["c", "d"],
+      sourceSection: "s",
+    },
+  ];
+  const sorted = (data: unknown) => ({ sort: async () => data });
+  const answer = (qid: string, score: number, covered: string[]) => ({
+    questionId: qid,
+    asked: true,
+    score,
+    coveredPoints: covered,
+    missedPoints: covered.length ? [] : ["a", "b"],
+    feedback: "f",
+  });
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    m.Session.findOne.mockResolvedValue(session);
+    m.Session.updateOne.mockResolvedValue({ modifiedCount: 1 });
+    m.Plan.findOne.mockResolvedValue({ questions });
+    m.Material.find.mockResolvedValue([]);
+  });
+
+  it("an answer that covers no expected point scores at most 2, however kind the model was", async () => {
+    m.Turn.find.mockReturnValue(
+      sorted([
+        {
+          seq: 0,
+          speaker: "examiner",
+          text: "প্রশ্ন",
+          startedAtMs: 0,
+          endedAtMs: 500,
+        },
+        {
+          seq: 1,
+          speaker: "student",
+          text: "আমি প্রশ্নটি বুঝতে পারিনি",
+          startedAtMs: 1000,
+          endedAtMs: 4000,
+        },
+      ]),
+    );
+    m.generateJson.mockResolvedValue({
+      data: {
+        summary: "s",
+        strengths: [],
+        improvements: [],
+        // 7 for "listened carefully" with nothing covered; 6 with a real covered point.
+        questionResults: [answer("q1", 7, []), answer("q2", 6, ["c"])],
+      },
+      usage: { inputTokens: 1, outputTokens: 1 },
+    });
+    await evaluateSession(SID);
+    const saved = m.Report.create.mock.calls[0][0][0];
+    expect(
+      saved.questionResults.map((r: { score: number }) => r.score),
+    ).toEqual([2, 6]);
+    expect(saved.overallScore).toBe(40); // (2 + 6) / 2 x 10
+  });
+
+  it("leaves transcript noise out of the prompt and out of the metrics, but keeps real answers", async () => {
+    m.Turn.find.mockReturnValue(
+      sorted([
+        {
+          seq: 0,
+          speaker: "examiner",
+          text: "প্রশ্ন",
+          startedAtMs: 0,
+          endedAtMs: 500,
+        },
+        {
+          seq: 1,
+          speaker: "student",
+          text: "जी, ठीक है।",
+          startedAtMs: 800,
+          endedAtMs: 800,
+        },
+        {
+          seq: 2,
+          speaker: "student",
+          text: "el",
+          startedAtMs: 900,
+          endedAtMs: 900,
+        },
+        {
+          seq: 3,
+          speaker: "student",
+          text: "ভেক্টর হলো একটি তীর",
+          startedAtMs: 6000,
+          endedAtMs: 9000,
+        },
+      ]),
+    );
+    m.generateJson.mockResolvedValue({
+      data: {
+        summary: "s",
+        strengths: [],
+        improvements: [],
+        questionResults: [answer("q1", 8, ["a"])],
+      },
+      usage: { inputTokens: 1, outputTokens: 1 },
+    });
+    await evaluateSession(SID);
+    const prompt = m.generateJson.mock.calls[0][0].prompt as string;
+    expect(prompt).toContain("ভেক্টর হলো একটি তীর");
+    expect(prompt).not.toContain("ठीक");
+    expect(prompt).not.toMatch(/Student: el/);
+  });
+
+  it("scores nothing and calls no AI when the only student turns are noise", async () => {
+    m.Turn.find.mockReturnValue(
+      sorted([
+        {
+          seq: 0,
+          speaker: "examiner",
+          text: "প্রশ্ন",
+          startedAtMs: 0,
+          endedAtMs: 500,
+        },
+        {
+          seq: 1,
+          speaker: "student",
+          text: "हे",
+          startedAtMs: 800,
+          endedAtMs: 800,
+        },
+      ]),
+    );
+    await evaluateSession(SID);
+    expect(m.generateJson).not.toHaveBeenCalled();
+    expect(m.Report.create.mock.calls[0][0][0]).toMatchObject({
+      overallScore: 0,
+      model: "none",
+    });
   });
 });

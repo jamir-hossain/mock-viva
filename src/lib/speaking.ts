@@ -5,7 +5,8 @@ export type SpeakingMetrics = {
   // null when there was too little speech to measure a pace.
   wordsPerMinute: number | null;
   fillerWordCount: number;
-  longPauseCount: number;
+  // null when the transcript has no usable timing, so a pause count would be a guess.
+  longPauseCount: number | null;
 };
 
 export type TimedTurn = {
@@ -61,6 +62,8 @@ const MIN_SPEECH_MS = 5000;
 const MIN_WORDS = 10;
 // Faster than this is a timing artifact, not speech (transcript pieces that arrived in one burst).
 const MAX_PLAUSIBLE_WPM = 300;
+// A student turn spanning less than this has no real duration.
+const MIN_TURN_SPAN_MS = 500;
 
 export function calculateSpeakingMetrics(
   turns: TimedTurn[],
@@ -68,6 +71,11 @@ export function calculateSpeakingMetrics(
   const student = turns.filter((t) => t.speaker === "student");
   if (student.length === 0) return null;
 
+  // Some transcripts only know when text arrived, so every student turn has the same start and end.
+  // Pace and pauses cannot be measured from that: they would be wrong, not just rough.
+  const hasTiming = student.some(
+    (t) => t.endedAtMs - t.startedAtMs >= MIN_TURN_SPAN_MS,
+  );
   const words = student.reduce((n, t) => n + countWords(t.text), 0);
   const speechMs = student.reduce(
     (n, t) => n + Math.max(0, t.endedAtMs - t.startedAtMs),
@@ -75,7 +83,10 @@ export function calculateSpeakingMetrics(
   );
   const wpm = words / (speechMs / 60_000);
   const wordsPerMinute =
-    speechMs >= MIN_SPEECH_MS && words >= MIN_WORDS && wpm <= MAX_PLAUSIBLE_WPM
+    hasTiming &&
+    speechMs >= MIN_SPEECH_MS &&
+    words >= MIN_WORDS &&
+    wpm <= MAX_PLAUSIBLE_WPM
       ? Math.round(wpm)
       : null;
 
@@ -95,7 +106,7 @@ export function calculateSpeakingMetrics(
   return {
     wordsPerMinute,
     fillerWordCount: student.reduce((n, t) => n + countFillers(t.text), 0),
-    longPauseCount,
+    longPauseCount: hasTiming ? longPauseCount : null,
   };
 }
 
@@ -139,13 +150,20 @@ export function speakingTips(m: SpeakingMetrics): Tip[] {
           : "Many fillers. Practice replacing them with a quiet pause while you think.",
   };
 
-  const pauses: Tip = {
-    label: "Long pauses",
-    value: String(m.longPauseCount),
-    tip:
-      m.longPauseCount === 0
-        ? "You answered promptly."
-        : 'You waited a while before some answers. It is fine to say "let me think" instead of staying silent.',
-  };
+  const pauses: Tip =
+    m.longPauseCount === null
+      ? {
+          label: "Long pauses",
+          value: "Not measured",
+          tip: "This session has no timing for your answers, so pauses could not be counted.",
+        }
+      : {
+          label: "Long pauses",
+          value: String(m.longPauseCount),
+          tip:
+            m.longPauseCount === 0
+              ? "You answered promptly."
+              : 'You waited a while before some answers. It is fine to say "let me think" instead of staying silent.',
+        };
   return [pace, fillers, pauses];
 }

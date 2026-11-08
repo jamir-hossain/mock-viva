@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/errors";
+import { isUnclearTranscript } from "@/lib/transcript-quality";
 import { Dispute } from "@/models/dispute";
 import { Plan } from "@/models/plan";
 import { Recording } from "@/models/recording";
@@ -70,6 +71,7 @@ export async function getReport(
       Boolean(recording),
       turns,
       disputes.map((d) => d.questionId),
+      session.language,
     ),
   };
 }
@@ -112,6 +114,7 @@ function toReportDto(
     endedAtMs: number;
   }[] = [],
   disputedQuestionIds: string[] = [],
+  language: "en" | "bn" = "en",
 ) {
   return {
     id: report._id.toString(),
@@ -137,7 +140,8 @@ function toReportDto(
       ? {
           wordsPerMinute: report.speakingMetrics.wordsPerMinute ?? null,
           fillerWordCount: report.speakingMetrics.fillerWordCount ?? 0,
-          longPauseCount: report.speakingMetrics.longPauseCount ?? 0,
+          // null means "not measured" and must not turn into a believable 0.
+          longPauseCount: report.speakingMetrics.longPauseCount ?? null,
         }
       : null,
     transcript: turns.map((t) => ({
@@ -146,6 +150,8 @@ function toReportDto(
       text: t.text,
       startedAtMs: t.startedAtMs,
       endedAtMs: t.endedAtMs,
+      // Speech-to-text noise (a cough heard as a Hindi word): shown as unclear, not as the student's words.
+      unclear: t.speaker === "student" && isUnclearTranscript(t.text, language),
     })),
     recordingAvailable,
     createdAt: report.createdAt ?? null,

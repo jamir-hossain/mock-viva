@@ -79,6 +79,7 @@ export function buildEvaluationPrompt(input: EvaluationInput) {
     "- score is 0 to 10 for each asked question. coveredPoints and missedPoints are taken from that question's expected points.",
     "- Give credit for correct answers in the student's own words, or in Bangla.",
     "- The transcript comes from speech-to-text and may contain mistakes. Do not penalize obvious transcription errors; judge the meaning.",
+    '- Credit only content. A score above 2 needs at least one covered point. Never give credit for politeness, for listening, for saying "I understand", or for asking the examiner to repeat or explain a question. If the student only asked for a question to be repeated or explained and then gave no answer, set asked to true with score 0 and every point missed.',
     input.mode === "interview"
       ? "- Interview mode: also judge the structure and relevance of each answer."
       : "- Viva mode: judge factual and conceptual correctness.",
