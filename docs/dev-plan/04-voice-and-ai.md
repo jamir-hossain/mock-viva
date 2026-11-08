@@ -306,3 +306,7 @@ Set `VOICE_PROVIDER=openai` and/or `LLM_PROVIDER=openai`, the keys and the model
 | Interruption | On `input_audio_buffer.speech_started` playback stops at once and `conversation.item.truncate` tells the server how many milliseconds were really heard |
 
 **Still to verify with a real key** (the code is unit-tested with fakes only): the exact Realtime model names your account can use; that the browser's WebSocket accepts the subprotocol key; Bangla quality and transcription accuracy; that `audio.input.format` is accepted in the client-secret request; the one-minute message behaviour; cost per 10-minute call. `keepsInstructionsOnServer` stays `false` (the docs say a client can override session settings), so the expected answers stay out of the instructions.
+
+### OpenRouter (text only, 2026-11-08)
+
+`LLM_PROVIDER=openrouter` uses the same code as the OpenAI text adapter (`providers/chat-completions.ts`), with `https://openrouter.ai/api/v1/chat/completions`, `max_tokens` instead of `max_completion_tokens`, and `provider: { require_parameters: true }` so a request is never routed to a provider that ignores the JSON schema. A provider failure that OpenRouter returns inside a `200` answer (`finish_reason: "error"` or a bare `error` object) is handled: 5xx-like codes are retried once, others fail at once. Pick a model that lists `structured_outputs` on openrouter.ai/models; with none, requests fail with `AI_PROVIDER_ERROR` (the server log says "No endpoints found"). Unit-tested with a fake `fetch`; not run with a real key.

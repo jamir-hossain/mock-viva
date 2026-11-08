@@ -2,6 +2,7 @@ import { parseLlmEnv } from "@/lib/env";
 import { createClaudeProvider } from "./providers/claude";
 import { createGeminiProvider } from "./providers/gemini";
 import { createOpenAiProvider } from "./providers/openai";
+import { createOpenRouterProvider } from "./providers/openrouter";
 import type { LlmProvider } from "./types";
 
 let cached: LlmProvider | undefined;
@@ -20,11 +21,10 @@ export function getLlm(): LlmProvider {
       return (cached = createGeminiProvider(config));
     case "openai":
       return (cached = createOpenAiProvider(config));
+    case "openrouter":
+      return (cached = createOpenRouterProvider(config));
     default:
-      // OpenRouter is planned for Week 11 (docs/dev-plan/05-roadmap.md).
-      throw new Error(
-        `LLM_PROVIDER "${env.LLM_PROVIDER}" is not implemented yet. Use "claude", "gemini" or "openai".`,
-      );
+      throw new Error(`LLM_PROVIDER "${env.LLM_PROVIDER}" is not supported.`);
   }
 }
 

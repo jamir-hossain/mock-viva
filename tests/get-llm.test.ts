@@ -20,6 +20,13 @@ vi.mock("@/lib/ai/providers/openai", () => ({
   }),
 }));
 
+vi.mock("@/lib/ai/providers/openrouter", () => ({
+  createOpenRouterProvider: (c: { model: string }) => ({
+    name: "openrouter",
+    model: c.model,
+  }),
+}));
+
 import { getLlm, resetLlmForTests } from "@/lib/ai/llm";
 
 const saved = { ...process.env };
@@ -55,8 +62,13 @@ describe("getLlm", () => {
     expect(() => getLlm()).toThrow(/LLM_MODEL/);
   });
 
-  it("says so for providers that are not built yet", () => {
+  it("builds the OpenRouter provider when LLM_PROVIDER is openrouter", () => {
     process.env.LLM_PROVIDER = "openrouter";
-    expect(() => getLlm()).toThrow(/not implemented yet/);
+    expect(getLlm()).toMatchObject({ name: "openrouter", model: "m1" });
+  });
+
+  it("rejects a provider name that does not exist", () => {
+    process.env.LLM_PROVIDER = "nope";
+    expect(() => getLlm()).toThrow(/LLM_PROVIDER/);
   });
 });

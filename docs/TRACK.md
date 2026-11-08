@@ -19,9 +19,9 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 **2026-11-08, hardening.** Login/register rate limit (real MongoDB: atomic under 20 parallel requests) and decompression limits for uploads, with tests.
 
-**2026-11-08, OpenAI.** Text and voice adapters added (no real key yet).
+**2026-11-08, OpenAI.** OpenAI text and voice adapters and an OpenRouter text adapter added (no real keys yet).
 
-**Not verified yet:** the OpenAI adapters (no key), the Claude adapter (no key), the live call in a browser (microphone, echo, captions on screen, a 20-minute call), any page rendering in a browser, the Docker setup, Postman, `pnpm db:seed`, the logout button.
+**Not verified yet:** the OpenAI and OpenRouter adapters (no keys), the Claude adapter (no key), the live call in a browser (microphone, echo, captions on screen, a 20-minute call), any page rendering in a browser, the Docker setup, Postman, `pnpm db:seed`, the logout button.
 
 **How ticking works.** A box is ticked when the item is committed, its automated tests pass, and it has been run for real: either in the local Docker setup, or (until Docker has been run) as the built app against a real MongoDB replica set, as on 2026-11-08. This was agreed on 2026-11-08. Ticked items noted as "not yet run in Docker" must be re-checked after the first `docker compose up --build`. Items left unticked still have something unverified (a real AI key, a browser, or the code is not built).
 
@@ -136,7 +136,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 ### Week 11: Testing
 
-- [ ] Remaining LLM adapters (Claude, OpenAI, Gemini, OpenRouter) tested with the prompt fixtures _(OpenAI text adapter written and unit-tested with a fake `fetch`; no real key yet; OpenRouter not built)_
+- [ ] Remaining LLM adapters (Claude, OpenAI, Gemini, OpenRouter) tested with the prompt fixtures _(OpenAI and OpenRouter text adapters (one shared `chat-completions.ts`) written and unit-tested with a fake `fetch`; no real keys yet; the Claude adapter is also still untested)_
 - [ ] API tests for auth, ownership, and status rules
 - [ ] Security checklist completed
 - [ ] Responsive and accessibility pass
