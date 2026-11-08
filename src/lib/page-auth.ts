@@ -13,3 +13,11 @@ export async function getPageUser(): Promise<AuthUser> {
     throw err;
   }
 }
+
+// For admin pages. The proxy already turns non-admins away (it only sees the JWT); this checks the
+// database, because a role can change while a login is still valid.
+export async function getPageAdmin(): Promise<AuthUser> {
+  const user = await getPageUser();
+  if (user.role !== "admin") redirect("/dashboard");
+  return user;
+}

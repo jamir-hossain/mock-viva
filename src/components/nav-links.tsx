@@ -9,7 +9,7 @@ export const NAV_LINKS = [
 
 export function NavList({ pathname }: { pathname: string }) {
   return (
-    <ul className="flex gap-4 text-sm">
+    <ul className="flex gap-4 whitespace-nowrap text-sm">
       {NAV_LINKS.map((l) => {
         const active = pathname === l.href || pathname.startsWith(`${l.href}/`);
         return (

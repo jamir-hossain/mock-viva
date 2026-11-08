@@ -21,7 +21,9 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 **2026-11-08, OpenAI.** OpenAI text and voice adapters and an OpenRouter text adapter added; OpenRouter verified with a real key (see 04-voice-and-ai.md), OpenAI not yet.
 
-**Not verified yet:** the OpenAI adapters (no key), the Claude adapter (no key), the live call in a browser (microphone, echo, captions on screen, a 20-minute call), any page rendering in a browser, the Docker setup, Postman, `pnpm db:seed`, the logout button.
+**2026-11-08, UI pass.** Admin dashboard, responsive header, not-found pages. Real browser on the Docker app: logout button works; `pnpm db:seed` works against the Docker database; `DELETE /api/me` works from the browser (400 wrong password, 204, then the old login is sent to the login page) and deleted 12 sessions, 12 plans and 10 reports with the user. Bugs found and fixed by the browser: an off-screen `sr-only` label made the page scroll sideways on a phone; one bad `cursor` value silently dropped the search text.
+
+**Not verified yet:** the OpenAI adapters (no key), the Claude adapter (no key), the live call in a browser (microphone, echo, captions on screen, a 20-minute call), the report, history and call pages in a browser, Postman.
 
 **How ticking works.** A box is ticked when the item is committed, its automated tests pass, and it has been run for real: either in the local Docker setup, or (until Docker has been run) as the built app against a real MongoDB replica set, as on 2026-11-08. This was agreed on 2026-11-08. Ticked items noted as "not yet run in Docker" must be re-checked after the first `docker compose up --build`. Items left unticked still have something unverified (a real AI key, a browser, or the code is not built).
 
@@ -63,9 +65,9 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 ### Week 03: Auth and accounts
 
-- [ ] Register, login, and logout (Auth.js, bcrypt) _(register and login verified in the real run, wrong password rejected; the logout button is untested; no rate limit yet, see Follow-ups)_
+- [x] Register, login, and logout (Auth.js, bcrypt) _(register, login, wrong password and the logout button verified in the real run and the Docker browser; login/register rate limit added)_
 - [x] `GET` and `PATCH /api/me` _(verified in the real run; `DELETE` is Week 9; verified in the 2026-11-08 real run, not yet run in Docker)_
-- [ ] Route protection for app and admin pages, with role checks _(`src/proxy.ts` redirects logged-out visitors and the API returns 401, both verified in the real run; the admin role check is unit-tested only, there are no admin pages yet)_
+- [x] Route protection for app and admin pages, with role checks _(`src/proxy.ts` redirects logged-out visitors and the API returns 401, both verified in the real run; the admin role check is unit-tested, and in the browser a student is sent from `/admin` to the dashboard while an admin gets in)_
 - [x] Login and register pages connected to the API _(server actions; browser tests: sign up, field errors, duplicate email, wrong password shows one message and keeps the email, then login; the browser found and we fixed three real bugs here; verified in a real Chromium on 2026-11-08 with the real app and real Gemini; not yet run in Docker)_
 - [x] `LlmProvider` interface, `getLlm()`, first LLM adapter, and env startup check _(Gemini adapter used for real: plan and evaluation worked; the startup check refused to start in production without a full config; the Claude adapter is still untested for lack of a key; verified in the 2026-11-08 real run with real Gemini; not yet run in Docker)_
 - [x] First version of the question plan prompt _(`pnpm ai:plan`: English, Bangla and interview mode gave good plans on the real model; not yet tuned on real study material; verified in the 2026-11-08 real run with real Gemini; not yet run in Docker)_
@@ -128,8 +130,8 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 ### Week 10: Admin and full flow (Milestone M3)
 
 - [x] Admin APIs (users, allowance, disable, usage summary) _(`GET/PATCH /api/admin/users`, `GET /api/admin/usage`; 17 unit tests, and the services were run against a real in-memory MongoDB; the optional disputes route is not built)_
-- [ ] Admin dashboard UI
-- [ ] Loading, empty, and error states across the app
+- [x] Admin dashboard UI _(`/admin`: usage cards, sessions-per-day chart, voice and token tables, estimated cost when `COST_*` is set, users table with search, allowance edit, disable/enable, role change; admin-only link in the menu; checked in a real browser at desktop and phone width on the Docker app, incl. a non-admin redirect and a bad-query fallback; admin and student test accounts were created with `pnpm db:seed` and deleted again)_
+- [x] Loading, empty, and error states across the app _(every page loads behind a skeleton, lists have empty states, the app has an error boundary, and unknown ids and addresses now show a not-found page that keeps the menu; seen in a browser)_
 - [x] Usage and cost logging per session _(each session stores voice provider, model and `secondsUsed`; each plan and report stores model and token counts; `GET /api/admin/usage` now sums voice minutes per provider/model and tokens per model, and estimates the cost only if prices are put in `.env` (`COST_*`, never built in); run against a real MongoDB; measuring the real cost of 10 calls is the next item)_
 - [ ] Real cost of 10 calls measured
 - [ ] Full flow demo by someone outside the team
@@ -217,7 +219,7 @@ Tasks found along the way (not questions). Tick when done.
 - [ ] Run one full 5-minute call in the browser to see the one-minute notice and the automatic end at zero for real
 - [ ] Create a PRIVATE R2 bucket for MockTalk (public access off), set `R2_BUCKET` to it, remove `R2_PUBLIC_URL`, and run `E2E_RECORDING=1 pnpm e2e:ai` with the app on port 3000 (the only origin the existing CORS rule allows). See `.context/r2-guide.md`
 - [x] The Docker app on :3000 answered 500 (stale `next-cache` volume); fixed by removing the volume, see `.context/docker-guide.md`
-- [ ] Mobile layout: at 375px the header nav overflows horizontally ("History" is clipped, page scrolls sideways); wrap or collapse the nav (found in the Playwright MCP walkthrough, 2026-11-08)
+- [x] Mobile layout: at 375px the header nav overflowed horizontally; now the menu drops to its own scrollable row (fixed and checked at 375px on the admin page; the other pages share the header but were not each re-checked)
 - [ ] Playwright MCP walkthrough still to do: live call, report and history with the real microphone (needs the user's go-ahead)
 - [ ] Rotate the OpenRouter key that was pasted into the chat (openrouter.ai/keys, delete it and make a new one)
 - [ ] Rotate the Gemini key that was pasted into the chat (create a new one in Google AI Studio, update `.env.local`, delete the old one)
