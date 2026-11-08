@@ -58,11 +58,18 @@ export function parseLlmEnv(
 }
 
 // The live-voice settings only, checked when a call starts.
-const voiceEnvSchema = envSchema.pick({
-  VOICE_PROVIDER: true,
-  VOICE_API_KEY: true,
-  VOICE_MODEL: true,
-});
+const voiceEnvSchema = envSchema
+  .pick({
+    VOICE_PROVIDER: true,
+    VOICE_API_KEY: true,
+    VOICE_MODEL: true,
+  })
+  .extend({
+    // OpenAI Realtime only. The speech-to-text model that writes the student's captions (the voice
+    // model itself listens to raw audio), and the examiner's voice. Empty means the defaults below.
+    OPENAI_TRANSCRIBE_MODEL: z.string().trim().optional(),
+    OPENAI_VOICE: z.string().trim().optional(),
+  });
 export type VoiceEnv = z.infer<typeof voiceEnvSchema>;
 
 export function parseVoiceEnv(

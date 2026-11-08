@@ -119,7 +119,7 @@ describe("getVoiceProvider / parseVoiceEnv", () => {
     expect(getVoiceProvider()).toBe(p);
   });
 
-  it("fails clearly for missing config, claude, and not-yet-built providers", () => {
+  it("fails clearly for missing config and for claude", () => {
     delete process.env.VOICE_MODEL;
     expect(() => getVoiceProvider()).toThrow(/VOICE_MODEL/);
     expect(() =>
@@ -129,9 +129,14 @@ describe("getVoiceProvider / parseVoiceEnv", () => {
         VOICE_MODEL: "m",
       }),
     ).toThrow(/cannot do live voice/);
-    process.env.VOICE_MODEL = "m";
+  });
+
+  it("builds the OpenAI provider with the optional transcription model and voice", () => {
     process.env.VOICE_PROVIDER = "openai";
-    resetVoiceForTests();
-    expect(() => getVoiceProvider()).toThrow(/not implemented yet/);
+    process.env.OPENAI_TRANSCRIBE_MODEL = "t-model";
+    process.env.OPENAI_VOICE = "marin";
+    const p = getVoiceProvider();
+    expect(p).toMatchObject({ name: "openai", model: "m" });
+    expect(getVoiceProvider()).toBe(p);
   });
 });

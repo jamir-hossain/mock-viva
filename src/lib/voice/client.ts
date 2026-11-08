@@ -8,7 +8,10 @@ export async function createVoiceClient(
     const { createGeminiClient } = await import("./gemini/client");
     return createGeminiClient();
   }
-  // The OpenAI Realtime client is planned for Week 8 (docs/dev-plan/05-roadmap.md).
+  if (provider === "openai") {
+    const { createOpenAiClient } = await import("./openai/client");
+    return createOpenAiClient();
+  }
   throw new Error(
     `Voice provider "${provider}" is not supported in the browser yet`,
   );

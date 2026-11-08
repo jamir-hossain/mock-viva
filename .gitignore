@@ -52,4 +52,4 @@ next-env.d.ts
 /.pnpm-store/
 
 # Playwright MCP output
-.playwright-mcp/
+/.playwright-mcp

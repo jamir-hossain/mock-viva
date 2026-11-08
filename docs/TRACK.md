@@ -19,7 +19,9 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 **2026-11-08, hardening.** Login/register rate limit (real MongoDB: atomic under 20 parallel requests) and decompression limits for uploads, with tests.
 
-**Not verified yet:** the Claude adapter (no key), the live call in a browser (microphone, echo, captions on screen, a 20-minute call), any page rendering in a browser, the Docker setup, Postman, `pnpm db:seed`, the logout button.
+**2026-11-08, OpenAI.** Text and voice adapters added (no real key yet).
+
+**Not verified yet:** the OpenAI adapters (no key), the Claude adapter (no key), the live call in a browser (microphone, echo, captions on screen, a 20-minute call), any page rendering in a browser, the Docker setup, Postman, `pnpm db:seed`, the logout button.
 
 **How ticking works.** A box is ticked when the item is committed, its automated tests pass, and it has been run for real: either in the local Docker setup, or (until Docker has been run) as the built app against a real MongoDB replica set, as on 2026-11-08. This was agreed on 2026-11-08. Ticked items noted as "not yet run in Docker" must be re-checked after the first `docker compose up --build`. Items left unticked still have something unverified (a real AI key, a browser, or the code is not built).
 
@@ -110,7 +112,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 - [x] Transcript batching and retry queue _(real browser: the examiner and student turns reached `/turns`; retries and the 10 s / 50-turn batching are unit-tested; verified in a real Chromium on 2026-11-08 with the real app and real Gemini; not yet run in Docker)_
 - [ ] One-minute warning and automatic end at zero _(unit-tested with fake timers; the text message path to Gemini is unverified)_
 - [ ] Reconnect and session resumption (if needed) _(not built: a lost connection ends the call as `disconnected` after saving the turns)_
-- [ ] OpenAI Realtime voice adapter (`VOICE_PROVIDER=openai`)
+- [ ] OpenAI Realtime voice adapter (`VOICE_PROVIDER=openai`) _(written from the docs and unit-tested with fakes: token route, WebSocket client, protocol with ordered turns and interruption truncation; endpoints confirmed to exist (401 with a bad key); NOT run with a real key, so unticked; see "OpenAI adapters" in 04-voice-and-ai.md for what to verify)_
 - [ ] Cloudflare R2 buckets and recording upload, complete, and playback routes _(routes written and unit-tested; the storage code was checked against real R2 (signed upload, Content-Type enforced, size, download with ranges, delete, CORS for localhost:3000); still needs a PRIVATE bucket: the bucket used for the test, `screen-studio`, has a public URL)_
 - [ ] Call recording in the browser (mic + examiner audio) and upload after the call _(real Chromium + real Gemini + a local stand-in for R2: recorded, uploaded, confirmed, played; not yet run in a browser against real R2)_
 
@@ -134,7 +136,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 ### Week 11: Testing
 
-- [ ] Remaining LLM adapters (Claude, OpenAI, Gemini, OpenRouter) tested with the prompt fixtures
+- [ ] Remaining LLM adapters (Claude, OpenAI, Gemini, OpenRouter) tested with the prompt fixtures _(OpenAI text adapter written and unit-tested with a fake `fetch`; no real key yet; OpenRouter not built)_
 - [ ] API tests for auth, ownership, and status rules
 - [ ] Security checklist completed
 - [ ] Responsive and accessibility pass

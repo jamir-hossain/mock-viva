@@ -292,3 +292,17 @@ Tested with our own token code and the real `/start`, `/turns`, `/end`, `/report
 **Still unknown:** whether a 20-minute call holds (connection limits, session resumption), real microphone audio quality and echo, behavior in a browser, and Claude as the text provider (not tested: no Claude key yet).
 
 **Evaluation prompt, tightened after two real findings.** (1) A student who said something wrong still got partial credit when the examiner's follow-up supplied the right phrase. (2) In a real browser call the call ended right after the examiner asked question 2, yet the evaluator scored question 2 as 10/10 by filling the answer in from the expected points. The prompt now says: a question counts as asked only if the student answered it; judge only the student's own words; never fill in an answer from the plan or material; points only the examiner said earn nothing. Result on the fixtures: strong student 100 (unchanged), weak student 13 (was 33), unanswered question not counted.
+
+## OpenAI adapters (2026-11-08, written from the docs, not yet run with a real key)
+
+Set `VOICE_PROVIDER=openai` and/or `LLM_PROVIDER=openai`, the keys and the model names in `.env.local`; nothing else changes. Checked against the OpenAI docs with Context7 on 2026-11-08.
+
+| Part | How it works |
+|---|---|
+| Text (`src/lib/ai/providers/openai.ts`) | `POST /v1/chat/completions` with `response_format: json_schema` (strict when the schema allows it), `max_completion_tokens`, one retry for network errors, 429 and 5xx, our own Zod check of the answer, a refusal is not retried. Plain `fetch`, no SDK |
+| Voice token (`src/lib/voice/openai/server.ts`) | `POST /v1/realtime/client_secrets` returns a key (`ek_...`) that lasts 120 seconds (only the connection has to start in that time). The model, instructions, 24 kHz PCM audio, server VAD with interruption and the input transcription (model from `OPENAI_TRANSCRIBE_MODEL`, default `gpt-transcribe`, language hint `en` or `bn`) are sent with the request |
+| Browser (`src/lib/voice/openai/client.ts`, `protocol.ts`, `audio-io.ts`) | WebSocket `wss://api.openai.com/v1/realtime?model=...` with the key as the subprotocol `openai-insecure-api-key.<key>`; audio as base64 PCM in `input_audio_buffer.append` and `response.output_audio.delta`; the examiner is started with a text message plus `response.create`; the one-minute notice uses the same call |
+| Turns | The student's transcript arrives asynchronously, possibly after the examiner has begun replying, so turns are kept per conversation item and handed out in conversation order (`protocol.ts`), not arrival order |
+| Interruption | On `input_audio_buffer.speech_started` playback stops at once and `conversation.item.truncate` tells the server how many milliseconds were really heard |
+
+**Still to verify with a real key** (the code is unit-tested with fakes only): the exact Realtime model names your account can use; that the browser's WebSocket accepts the subprotocol key; Bangla quality and transcription accuracy; that `audio.input.format` is accepted in the client-secret request; the one-minute message behaviour; cost per 10-minute call. `keepsInstructionsOnServer` stays `false` (the docs say a client can override session settings), so the expected answers stay out of the instructions.

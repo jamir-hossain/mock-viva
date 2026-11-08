@@ -1,5 +1,6 @@
 import { parseVoiceEnv } from "@/lib/env";
 import { createGeminiServer } from "./gemini/server";
+import { createOpenAiServer } from "./openai/server";
 import type { VoiceProviderServer } from "./types";
 
 let cached: VoiceProviderServer | undefined;
@@ -14,10 +15,15 @@ export function getVoiceProvider(): VoiceProviderServer {
   switch (env.VOICE_PROVIDER) {
     case "gemini":
       return (cached = createGeminiServer(config));
+    case "openai":
+      return (cached = createOpenAiServer({
+        ...config,
+        transcribeModel: env.OPENAI_TRANSCRIBE_MODEL,
+        voice: env.OPENAI_VOICE,
+      }));
     default:
-      // The OpenAI Realtime adapter is planned for Week 8 (docs/dev-plan/05-roadmap.md).
       throw new Error(
-        `VOICE_PROVIDER "${env.VOICE_PROVIDER}" is not implemented yet. Use "gemini".`,
+        `VOICE_PROVIDER "${env.VOICE_PROVIDER}" is not supported.`,
       );
   }
 }

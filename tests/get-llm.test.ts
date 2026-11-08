@@ -13,6 +13,13 @@ vi.mock("@/lib/ai/providers/claude", () => ({
   }),
 }));
 
+vi.mock("@/lib/ai/providers/openai", () => ({
+  createOpenAiProvider: (c: { model: string }) => ({
+    name: "openai",
+    model: c.model,
+  }),
+}));
+
 import { getLlm, resetLlmForTests } from "@/lib/ai/llm";
 
 const saved = { ...process.env };
@@ -38,13 +45,18 @@ describe("getLlm", () => {
     expect(getLlm()).toMatchObject({ name: "gemini", model: "m1" });
   });
 
+  it("builds the OpenAI provider when LLM_PROVIDER is openai", () => {
+    process.env.LLM_PROVIDER = "openai";
+    expect(getLlm()).toMatchObject({ name: "openai", model: "m1" });
+  });
+
   it("fails clearly when configuration is missing", () => {
     delete process.env.LLM_MODEL;
     expect(() => getLlm()).toThrow(/LLM_MODEL/);
   });
 
   it("says so for providers that are not built yet", () => {
-    process.env.LLM_PROVIDER = "openai";
+    process.env.LLM_PROVIDER = "openrouter";
     expect(() => getLlm()).toThrow(/not implemented yet/);
   });
 });
