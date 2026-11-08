@@ -2,7 +2,7 @@
 
 MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merged into `main`, and working in the local Docker setup (see the definition of done in [README.md](../README.md#definition-of-done-for-any-task)). Tasks come from [docs/dev-plan/05-roadmap.md](dev-plan/05-roadmap.md).
 
-**Last updated:** 2026-11-08 (Weeks 1-8 written, including call recording; the voice, plan, evaluation and recording paths are proven with a real Gemini key in a real browser (recording against a stand-in for R2, and the storage code against real R2): backend, pages, and now the live call screen and browser voice client (the call itself is unproven without a browser and a real key); the backend was also run for real on 2026-11-08, see the log below; 11 items verified in that run are ticked, see "How ticking works")
+**Last updated:** 2026-11-08. All MVP features and all optional features are built; the backend, pages, call, scoring, recording, admin, account, progress and reports have been run for real except the items under "Not verified yet" below (a real microphone call, long calls, OpenAI and Claude with real keys, a private R2 bucket, Postman). The future billing phase is not started, by decision. See the verification log, the follow-ups and docs/KNOWN-ISSUES.md.
 
 ## Verification log
 
@@ -66,7 +66,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 - [ ] Voice test page (`/dev/voice-test`) talking to Gemini Live through our token route
 - [ ] Bangla voice test completed and results written down
 - [ ] 20-minute call test (find connection limits)
-- [ ] Resolve the **(verify)** items in [04-voice-and-ai.md](dev-plan/04-voice-and-ai.md)
+- [ ] Resolve the **(verify)** items in [04-voice-and-ai.md](dev-plan/04-voice-and-ai.md) _(Gemini's are resolved by the real runs and written up in "Real-API findings": model names, how language is set, transcription options, locked token settings, one-minute notice. Still open: whether Gemini cuts an already open connection when the token expires, the OpenAI items (no key), connection length limits (no long call run), and the Vercel limits, which only matter for the future hosted version)_
 - [ ] Team decision: keep Gemini Live, switch provider, or reduce scope
 
 ### Week 03: Auth and accounts
@@ -84,8 +84,8 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 - [x] Text extraction, cleaning, and section splitting _(2026-11-08: splitting tuned on realistic materials, see the follow-up; `unpdf` + `mammoth`; real run found and fixed missed PDF headings; still only tested on small samples, tune on real study material)_
 - [x] List, view, edit, and delete material APIs _(verified in the real run, including pagination and 404s; verified in the 2026-11-08 real run, not yet run in Docker)_
 - [x] Upload page, materials list, and material preview pages _(browser tests: paste text, upload a real PDF through the form, scanned PDF refused, edit, delete; verified in a real Chromium on 2026-11-08 with the real app and real Gemini; not yet run in Docker)_
-- [ ] Question plan prompt tuned for viva and interview, English and Bangla
-- [ ] Zod validation and retry for plan output
+- [x] Question plan prompt tuned for viva and interview, English and Bangla _(real runs 2026-11-08: viva English and Bangla (Gemini, OpenRouter) and interview English and Bangla (Gemini) with a CV plus job description; interview questions mix CV items (the internship, the project) with job-description items in a behavioural style; Bangla keeps English technical terms; counts matched the duration each time)_
+- [x] Zod validation and retry for plan output _(unit-tested for invalid JSON, wrong shapes and retry; every real run above passed the schema)_
 
 ### Week 05: Sessions and plans
 
@@ -192,11 +192,11 @@ Tick when the feature is complete end to end.
 
 - [ ] 01: User Registration and Login
 - [ ] 02: Study Material Upload
-- [ ] 03: Mode Selection (Viva and Interview)
+- [x] 03: Mode Selection (Viva and Interview) _(both modes chosen on the new-session form; both produce plans with real models; the live call itself in interview mode was not run)_
 - [ ] 04: Question Plan Generation
 - [ ] 05: Live Voice Conversation
 - [ ] 06: Session Duration and Timer
-- [ ] 07: Language Selection (English and Bangla)
+- [x] 07: Language Selection (English and Bangla) _(plans in both languages with real models; the examiner and the captions in spoken Bangla were not tested by Bangla speakers)_
 - [ ] 08: Live Captions
 - [ ] 09: Post-Call Report
 - [ ] 10: Session History
