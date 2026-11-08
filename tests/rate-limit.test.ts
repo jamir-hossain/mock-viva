@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const RateLimit = vi.hoisted(() => ({
   findOneAndUpdate: vi.fn(),
@@ -9,6 +9,9 @@ vi.mock("@/models/rate-limit", () => ({ RateLimit }));
 vi.mock("@/lib/db", () => ({ connectDb: vi.fn() }));
 
 import {
+  loginLimit,
+  registerLimit,
+  uploadLimit,
   clientIp,
   consumeRateLimit,
   isRateLimited,
@@ -73,5 +76,45 @@ describe("clientIp", () => {
     ).toBe("1.1.1.1");
     expect(clientIp(new Headers({ "x-real-ip": "3.3.3.3" }))).toBe("3.3.3.3");
     expect(clientIp(new Headers())).toBe("unknown");
+  });
+});
+
+describe("limits from the environment", () => {
+  const saved = { ...process.env };
+  afterEach(() => {
+    process.env = { ...saved };
+  });
+
+  it("use the safe defaults when nothing is set", () => {
+    delete process.env.REGISTER_LIMIT_PER_HOUR;
+    delete process.env.LOGIN_LIMIT_PER_15_MIN;
+    delete process.env.UPLOAD_LIMIT_PER_HOUR;
+    expect(registerLimit("1.2.3.4")).toEqual({
+      key: "register:1.2.3.4",
+      max: 20,
+      windowSec: 3600,
+    });
+    expect(loginLimit("A@B.co")).toEqual({
+      key: "login:a@b.co",
+      max: 10,
+      windowSec: 900,
+    });
+    expect(uploadLimit("u1")).toEqual({
+      key: "upload:u1",
+      max: 20,
+      windowSec: 3600,
+    });
+  });
+
+  it("can be raised in .env, for example for a classroom behind one Docker address", () => {
+    process.env.REGISTER_LIMIT_PER_HOUR = "500";
+    expect(registerLimit("1.2.3.4").max).toBe(500);
+  });
+
+  it("a bad value never switches a limit off: it falls back to the default", () => {
+    for (const bad of ["", "abc", "0", "-5", "2.5"]) {
+      process.env.REGISTER_LIMIT_PER_HOUR = bad;
+      expect(registerLimit("x").max, bad).toBe(20);
+    }
   });
 });

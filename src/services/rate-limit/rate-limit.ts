@@ -59,21 +59,31 @@ export function clientIp(headers: Headers): string {
   return forwarded || headers.get("x-real-ip") || "unknown";
 }
 
-export const LOGIN_LIMIT = { max: 10, windowSec: 15 * 60 };
-export const REGISTER_LIMIT = { max: 20, windowSec: 60 * 60 };
+// Limits can be changed in .env (see .env.example); the defaults are the safe ones. A bad or missing value
+// falls back to the default instead of switching a limit off.
+function fromEnv(name: string, fallback: number): number {
+  const value = Number(process.env[name]);
+  return Number.isInteger(value) && value > 0 ? value : fallback;
+}
+
 export const loginLimit = (email: string): Limit => ({
   key: `login:${email.toLowerCase()}`,
-  ...LOGIN_LIMIT,
+  max: fromEnv("LOGIN_LIMIT_PER_15_MIN", 10),
+  windowSec: 15 * 60,
 });
+
+// Sign-ups are counted per address. Behind Docker or with no proxy, everyone arrives from one address
+// (the Docker bridge), so a classroom demo or the browser tests can need a higher number.
 export const registerLimit = (ip: string): Limit => ({
   key: `register:${ip}`,
-  ...REGISTER_LIMIT,
+  max: fromEnv("REGISTER_LIMIT_PER_HOUR", 20),
+  windowSec: 60 * 60,
 });
 
 // Material uploads and pastes: 20 per user per hour (docs/dev-plan/04-voice-and-ai.md). Reading a PDF
 // is the most expensive thing a student can ask the server to do without AI.
-export const UPLOAD_LIMIT = { max: 20, windowSec: 60 * 60 };
 export const uploadLimit = (userId: string): Limit => ({
   key: `upload:${userId}`,
-  ...UPLOAD_LIMIT,
+  max: fromEnv("UPLOAD_LIMIT_PER_HOUR", 20),
+  windowSec: 60 * 60,
 });

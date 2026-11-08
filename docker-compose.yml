@@ -42,6 +42,9 @@ services:
       # Overrides any MONGODB_URI in .env.local: inside Docker the host is "mongo", not localhost.
       MONGODB_URI: mongodb://mongo:27017/mocktalk-dev?replicaSet=rs0
       AUTH_TRUST_HOST: "true"
+      # Everyone reaches the app from the same Docker address, so the sign-ups-per-address limit (20 an hour)
+      # would stop a classroom demo or the browser tests. Real deployments keep the default.
+      REGISTER_LIMIT_PER_HOUR: "500"
       # Keep pnpm's package cache inside the node_modules volume. Otherwise it is created in the project
       # folder (.pnpm-store), because the cache and node_modules would be on different file systems.
       npm_config_store_dir: /app/node_modules/.pnpm-store

@@ -77,6 +77,7 @@ Needs a **private** Cloudflare R2 bucket: follow [.context/r2-guide.md](../.cont
 | The question plan fails ("AI service") | Press the button again; a transient network error is retried once automatically. Check `LLM_*` |
 | A report stays on "Preparing your report" | After a few minutes it shows a *Retry report* button (answers are saved) |
 | The app shows a server error right after `docker compose up` | Wait for the *Ready* line in `docker compose logs -f app`. If it keeps failing, see the troubleshooting list in [.context/docker-guide.md](../.context/docker-guide.md) |
+| "Too many attempts. Try again in N minutes" when people sign up | Sign-ups are limited per address (20 an hour), and everyone on the demo laptop shares one address. The Docker setup raises it to 500; if you run without Docker, set `REGISTER_LIMIT_PER_HOUR` in `.env.local`. After changing `docker-compose.yml`, run `docker compose up -d` to apply it |
 | You need a fresh start | `docker compose down -v`, then repeat section 1 (this deletes all data) |
 
 ## 5. Recording the backup video
