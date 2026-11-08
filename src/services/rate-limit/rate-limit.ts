@@ -69,3 +69,11 @@ export const registerLimit = (ip: string): Limit => ({
   key: `register:${ip}`,
   ...REGISTER_LIMIT,
 });
+
+// Material uploads and pastes: 20 per user per hour (docs/dev-plan/04-voice-and-ai.md). Reading a PDF
+// is the most expensive thing a student can ask the server to do without AI.
+export const UPLOAD_LIMIT = { max: 20, windowSec: 60 * 60 };
+export const uploadLimit = (userId: string): Limit => ({
+  key: `upload:${userId}`,
+  ...UPLOAD_LIMIT,
+});

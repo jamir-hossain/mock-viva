@@ -9,6 +9,13 @@ const Material = vi.hoisted(() => ({
 }));
 vi.mock("@/models/material", () => ({ Material }));
 vi.mock("@/lib/db", () => ({ connectDb: vi.fn() }));
+const consumeRateLimit = vi.hoisted(() => vi.fn());
+vi.mock("@/services/rate-limit/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/services/rate-limit/rate-limit")
+  >()),
+  consumeRateLimit,
+}));
 
 import { createMaterial } from "@/services/materials/create-material";
 import { deleteMaterial } from "@/services/materials/delete-material";
@@ -40,6 +47,22 @@ beforeEach(() => {
 });
 
 describe("createMaterial", () => {
+  it("429 when the user has added too many materials this hour, before reading anything", async () => {
+    const { ApiError } = await import("@/lib/errors");
+    consumeRateLimit.mockRejectedValue(
+      new ApiError(429, "RATE_LIMITED", "Too many attempts"),
+    );
+    await expect(
+      createMaterial(ME, { title: "T", kind: "notes", text: "hello" }),
+    ).rejects.toMatchObject({ status: 429 });
+    expect(consumeRateLimit).toHaveBeenCalledWith({
+      key: `upload:${ME}`,
+      max: 20,
+      windowSec: 3600,
+    });
+    expect(Material.create).not.toHaveBeenCalled();
+  });
+
   it("stores pasted text with cleaned text, sections and charCount", async () => {
     const out = await createMaterial(ME, {
       title: "T",

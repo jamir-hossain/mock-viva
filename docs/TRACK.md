@@ -143,7 +143,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 - [ ] Remaining LLM adapters (Claude, OpenAI, Gemini, OpenRouter) tested with the prompt fixtures _(OpenAI and OpenRouter text adapters (one shared `chat-completions.ts`) unit-tested with a fake `fetch`; OpenRouter also run for real (plan EN/BN, 3 evaluation fixtures, bad-model error); OpenAI and Claude still have no real key)_
 - [ ] API tests for auth, ownership, and status rules
-- [ ] Security checklist completed
+- [ ] Security checklist completed _(done and checked 2026-11-08: bcrypt cost 12; keys only on the server (a production build with canary secrets: none in the client bundle); every route authenticated and checks ownership/role (tests); Zod everywhere; content-sniffed uploads with size, decompression and page limits; private R2 with signed short links; expected answers kept out of the browser; rate limits on register, login, uploads (20 per hour) and session creation (10 per hour); prompt-injection tags in the prompts; privacy note on the landing page; basic security headers. Still open: Atlas network and user settings (no Atlas used), a Content-Security-Policy (see known issues), and a final read-through by a person)_
 - [ ] Responsive and accessibility pass
 - [x] Playwright smoke test _(`e2e/smoke.spec.ts`, 7 tests, plus `e2e/call.spec.ts` with real AI; verified in a real Chromium on 2026-11-08 with the real app and real Gemini; not yet run in Docker)_
 - [ ] Device and network test matrix completed

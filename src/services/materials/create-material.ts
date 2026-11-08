@@ -2,6 +2,10 @@ import { connectDb } from "@/lib/db";
 import { ApiError } from "@/lib/errors";
 import type { CreateMaterialInput } from "@/lib/validation/materials";
 import { Material } from "@/models/material";
+import {
+  consumeRateLimit,
+  uploadLimit,
+} from "@/services/rate-limit/rate-limit";
 import { cleanText } from "./clean-text";
 import { extractTextFromFile } from "./extract-text";
 import { MAX_TEXT_CHARS } from "./limits";
@@ -12,6 +16,9 @@ export async function createMaterial(
   userId: string,
   input: CreateMaterialInput,
 ) {
+  // Before the file is read: refused requests should cost as little as possible.
+  await consumeRateLimit(uploadLimit(userId));
+
   const extracted = input.file
     ? await extractTextFromFile(input.file)
     : { text: cleanText(input.text), sourceType: "text" as const };
