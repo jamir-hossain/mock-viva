@@ -19,9 +19,9 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 **2026-11-08, hardening.** Login/register rate limit (real MongoDB: atomic under 20 parallel requests) and decompression limits for uploads, with tests.
 
-**2026-11-08, OpenAI.** OpenAI text and voice adapters and an OpenRouter text adapter added (no real keys yet).
+**2026-11-08, OpenAI.** OpenAI text and voice adapters and an OpenRouter text adapter added; OpenRouter verified with a real key (see 04-voice-and-ai.md), OpenAI not yet.
 
-**Not verified yet:** the OpenAI and OpenRouter adapters (no keys), the Claude adapter (no key), the live call in a browser (microphone, echo, captions on screen, a 20-minute call), any page rendering in a browser, the Docker setup, Postman, `pnpm db:seed`, the logout button.
+**Not verified yet:** the OpenAI adapters (no key), the Claude adapter (no key), the live call in a browser (microphone, echo, captions on screen, a 20-minute call), any page rendering in a browser, the Docker setup, Postman, `pnpm db:seed`, the logout button.
 
 **How ticking works.** A box is ticked when the item is committed, its automated tests pass, and it has been run for real: either in the local Docker setup, or (until Docker has been run) as the built app against a real MongoDB replica set, as on 2026-11-08. This was agreed on 2026-11-08. Ticked items noted as "not yet run in Docker" must be re-checked after the first `docker compose up --build`. Items left unticked still have something unverified (a real AI key, a browser, or the code is not built).
 
@@ -136,7 +136,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 ### Week 11: Testing
 
-- [ ] Remaining LLM adapters (Claude, OpenAI, Gemini, OpenRouter) tested with the prompt fixtures _(OpenAI and OpenRouter text adapters (one shared `chat-completions.ts`) written and unit-tested with a fake `fetch`; no real keys yet; the Claude adapter is also still untested)_
+- [ ] Remaining LLM adapters (Claude, OpenAI, Gemini, OpenRouter) tested with the prompt fixtures _(OpenAI and OpenRouter text adapters (one shared `chat-completions.ts`) unit-tested with a fake `fetch`; OpenRouter also run for real (plan EN/BN, 3 evaluation fixtures, bad-model error); OpenAI and Claude still have no real key)_
 - [ ] API tests for auth, ownership, and status rules
 - [ ] Security checklist completed
 - [ ] Responsive and accessibility pass
@@ -219,6 +219,7 @@ Tasks found along the way (not questions). Tick when done.
 - [x] The Docker app on :3000 answered 500 (stale `next-cache` volume); fixed by removing the volume, see `.context/docker-guide.md`
 - [ ] Mobile layout: at 375px the header nav overflows horizontally ("History" is clipped, page scrolls sideways); wrap or collapse the nav (found in the Playwright MCP walkthrough, 2026-11-08)
 - [ ] Playwright MCP walkthrough still to do: live call, report and history with the real microphone (needs the user's go-ahead)
+- [ ] Rotate the OpenRouter key that was pasted into the chat (openrouter.ai/keys, delete it and make a new one)
 - [ ] Rotate the Gemini key that was pasted into the chat (create a new one in Google AI Studio, update `.env.local`, delete the old one)
 - [ ] Test the call end to end with a real Gemini key in a browser: token, connection with the locked settings (the client sends the same non-secret settings the token locks), microphone audio, examiner audio, captions in English and Bangla, `ONE_MINUTE_LEFT` (sent with `sendRealtimeInput({ text })`, unverified), interruption, a full 5-minute call
 - [ ] Echo and audio quality check with and without headphones
