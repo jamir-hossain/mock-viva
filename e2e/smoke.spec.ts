@@ -126,3 +126,63 @@ test("a scanned PDF is refused with a clear message", async ({ page }) => {
     page.getByRole("alert").filter({ hasText: "No readable text found" }),
   ).toBeVisible();
 });
+
+test("account page: rename, default language, and a guarded account deletion", async ({
+  page,
+}) => {
+  const user = await register(page);
+  await addPastedMaterial(page, "Account test notes");
+
+  await page.goto("/account");
+  await page.getByLabel("Name").fill("Renamed Tester");
+  await page.getByLabel("Default call language").selectOption("bn");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+
+  // The saved language is the default of the next session.
+  await page.goto("/sessions/new");
+  await expect(page.getByLabel("Language")).toHaveValue("bn");
+
+  await page.goto("/account");
+  const deleteButton = page.getByRole("button", { name: "Delete my account" });
+  await expect(deleteButton).toBeDisabled();
+
+  // A wrong password is refused and the account stays.
+  await page.getByLabel("Your password").fill("not-the-password");
+  await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+  await deleteButton.click();
+  await expect(page.getByText("Incorrect password")).toHaveCount(1);
+  await expect(page).toHaveURL(/\/account/);
+
+  // The right password deletes everything and ends the login.
+  await page.getByLabel("Your password").fill(user.password);
+  await deleteButton.click();
+  await expect(page).toHaveURL(/\/login/);
+  // The URL changes a moment before the login form replaces the account page.
+  await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
+
+  // exact: the account page we left is still in the page, hidden, with its own "Your password" field.
+  await page.getByLabel("Email").fill(user.email);
+  await page.getByLabel("Password", { exact: true }).fill(user.password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.locator('form [role="alert"]')).toContainText(
+    "Wrong email or password",
+  );
+});
+
+test("the app header fits on a phone without sideways scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await register(page);
+  for (const path of ["/dashboard", "/materials", "/history", "/account"]) {
+    await page.goto(path);
+    await expect(page.getByRole("link", { name: "History" })).toBeVisible();
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
+  }
+});

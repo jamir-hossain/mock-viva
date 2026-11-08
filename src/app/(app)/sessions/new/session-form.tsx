@@ -13,9 +13,15 @@ const DURATIONS = [300, 600, 1200] as const;
 type Props = {
   materials: { id: string; title: string; kind: string }[];
   minutesLeft: number;
+  // From the account settings.
+  defaultLanguage: "en" | "bn";
 };
 
-export function SessionForm({ materials, minutesLeft }: Props) {
+export function SessionForm({
+  materials,
+  minutesLeft,
+  defaultLanguage,
+}: Props) {
   const router = useRouter();
   const [selected, setSelected] = useState<string[]>(
     materials.length === 1 ? [materials[0].id] : [],
@@ -104,7 +110,7 @@ export function SessionForm({ materials, minutesLeft }: Props) {
           <option value="viva">Viva (questions from your notes)</option>
           <option value="interview">Interview (CV and job description)</option>
         </Select>
-        <Select id="language" label="Language" defaultValue="en">
+        <Select id="language" label="Language" defaultValue={defaultLanguage}>
           <option value="en">English</option>
           <option value="bn">Bangla</option>
         </Select>

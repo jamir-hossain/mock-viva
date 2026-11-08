@@ -23,6 +23,8 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 **2026-11-08, UI pass.** Admin dashboard, responsive header, not-found pages. Real browser on the Docker app: logout button works; `pnpm db:seed` works against the Docker database; `DELETE /api/me` works from the browser (400 wrong password, 204, then the old login is sent to the login page) and deleted 12 sessions, 12 plans and 10 reports with the user. Bugs found and fixed by the browser: an off-screen `sr-only` label made the page scroll sideways on a phone; one bad `cursor` value silently dropped the search text.
 
+**2026-11-08, account page.** Found while testing it: Next.js keeps the page you leave in memory, hidden, so a typed password could stay in the DOM after leaving; the delete form now clears it. Also an e2e finding: `getByLabel("Password")` can match that hidden page, so tests use `exact: true` after a navigation.
+
 **Not verified yet:** the OpenAI adapters (no key), the Claude adapter (no key), the live call in a browser (microphone, echo, captions on screen, a 20-minute call), the report, history and call pages in a browser, Postman.
 
 **How ticking works.** A box is ticked when the item is committed, its automated tests pass, and it has been run for real: either in the local Docker setup, or (until Docker has been run) as the built app against a real MongoDB replica set, as on 2026-11-08. This was agreed on 2026-11-08. Ticked items noted as "not yet run in Docker" must be re-checked after the first `docker compose up --build`. Items left unticked still have something unverified (a real AI key, a browser, or the code is not built).
@@ -122,6 +124,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 - [x] Report API (returns "evaluating" until ready) _(real report returned after the evaluation; 409 with `fields.status` for a failed session; verified in the 2026-11-08 real run with real Gemini; not yet run in Docker)_
 - [x] Account deletion with full data removal _(`DELETE /api/me`: password check, 409 during a call or evaluation, one transaction for all records, files removed from R2 afterwards; unit-tested incl. transaction abort and run against a real in-memory MongoDB replica set; R2 file removal reuses the tested helper)_
+- [x] Account page `/account` (FR12): change name and default call language (now used as the default on the new-session form), delete the account (password plus typing DELETE; the typed password is cleared before leaving) _(checked in a real browser on the Docker app: wrong password shows one error, success deletes the data, ends the login and rejects the old login; two self-cleaning Playwright tests added, including a phone-width header check)_
 - [ ] Report page (score, summary, per-question results, transcript) _(score, summary, strengths, per-question cards, polling and retry written; the API serves it, but it has not been seen in a browser; no transcript or audio player yet and the report API does not return the transcript)_
 - [ ] Evaluation prompt tuned on real call transcripts
 - [ ] Audio player for the recording on the report page _(works in the browser test against the local stand-in; the report says `recordingAvailable`, so the player appears only when there is audio)_

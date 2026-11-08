@@ -39,6 +39,7 @@ async function NewSessionContent() {
     <SessionForm
       materials={items.map((m) => ({ id: m.id, title: m.title, kind: m.kind }))}
       minutesLeft={me.minutesLeft}
+      defaultLanguage={me.preferredLanguage}
     />
   );
 }

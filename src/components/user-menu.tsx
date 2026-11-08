@@ -15,7 +15,9 @@ export async function UserMenu() {
           Admin
         </Link>
       ) : null}
-      <span className="hidden text-foreground/70 sm:inline">{me.name}</span>
+      <Link href="/account" className="hover:underline" title={me.name}>
+        Account
+      </Link>
       <form action={logoutAction}>
         <Button type="submit" variant="secondary" className="px-3 py-1">
           Log out

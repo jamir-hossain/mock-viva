@@ -1,0 +1,83 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/feedback";
+import { Input, Select } from "@/components/ui/field";
+import { apiFetch, ApiClientError } from "@/lib/api-client";
+
+export function ProfileForm({
+  name: savedName,
+  preferredLanguage: savedLanguage,
+}: {
+  name: string;
+  preferredLanguage: "en" | "bn";
+}) {
+  const router = useRouter();
+  const [name, setName] = useState(savedName);
+  const [language, setLanguage] = useState(savedLanguage);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string>();
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [saved, setSaved] = useState(false);
+
+  const changed = name !== savedName || language !== savedLanguage;
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(undefined);
+    setFields({});
+    setSaved(false);
+    setPending(true);
+    try {
+      // Only what changed is sent.
+      const body: { name?: string; preferredLanguage?: string } = {};
+      if (name !== savedName) body.name = name;
+      if (language !== savedLanguage) body.preferredLanguage = language;
+      await apiFetch("/api/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      setSaved(true);
+      router.refresh();
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setError(err.message);
+        setFields(err.fields);
+      } else setError("Could not save");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      {error ? <Alert>{error}</Alert> : null}
+      {saved ? <Alert tone="info">Saved.</Alert> : null}
+      <Input
+        id="name"
+        label="Name"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        maxLength={60}
+        autoComplete="name"
+        error={fields.name}
+      />
+      <Select
+        id="preferredLanguage"
+        label="Default call language"
+        value={language}
+        onChange={(e) => setLanguage(e.target.value as "en" | "bn")}
+        error={fields.preferredLanguage}
+      >
+        <option value="en">English</option>
+        <option value="bn">Bangla</option>
+      </Select>
+      <Button type="submit" disabled={pending || !changed}>
+        {pending ? "Saving…" : "Save changes"}
+      </Button>
+    </form>
+  );
+}
