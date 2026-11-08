@@ -260,7 +260,7 @@ Calculated in code from the student's turns, no AI needed:
 - `POST /api/sessions` and `/start` both refuse if remaining minutes are less than the chosen duration.
 - Rate limits: 10 session creations per hour per user; 20 uploads per hour per user.
 - Set billing alerts on every provider account the team uses (for example at $10 and $25).
-- Log for every session: provider, model, `secondsUsed`, and Claude token counts for plan and evaluation. The admin usage page reads these.
+- Log for every session: provider, model, `secondsUsed`, and Claude token counts for plan and evaluation. The admin usage endpoint sums these. It estimates the cost only from prices the team puts in `.env` (`COST_VOICE_USD_PER_MINUTE`, `COST_LLM_INPUT_USD_PER_MTOK`, `COST_LLM_OUTPUT_USD_PER_MTOK`); no price is built in.
 
 ## Prompt quality checklist
 

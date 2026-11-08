@@ -11,7 +11,23 @@ const { FakeAuthError } = vi.hoisted(() => ({
   FakeAuthError: class FakeAuthError extends Error {},
 }));
 vi.mock("@/lib/auth", () => ({ signIn, signOut: vi.fn() }));
+const rl = vi.hoisted(() => ({
+  consume: vi.fn(),
+  isLimited: vi.fn(),
+  reset: vi.fn(),
+}));
+vi.mock("@/services/rate-limit/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/services/rate-limit/rate-limit")
+  >()),
+  consumeRateLimit: rl.consume,
+  isRateLimited: rl.isLimited,
+  resetRateLimit: rl.reset,
+}));
 vi.mock("next/navigation", () => ({ redirect }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-forwarded-for": "1.2.3.4" }),
+}));
 vi.mock("next-auth", () => ({ AuthError: FakeAuthError }));
 const registerUser = vi.hoisted(() => vi.fn());
 vi.mock("@/services/auth/register-user", () => ({ registerUser }));
@@ -30,6 +46,37 @@ const login = (extra: Record<string, string> = {}) =>
 beforeEach(() => {
   signIn.mockReset();
   redirect.mockClear();
+  rl.consume.mockReset();
+  rl.isLimited.mockReset();
+});
+
+describe("rate limits", () => {
+  it("login shows a clear message and does not call Auth.js when the email is limited", async () => {
+    rl.isLimited.mockResolvedValue(true);
+    const out = await login();
+    expect(out.error).toMatch(/too many/i);
+    expect(out.values).toEqual({ email: "a@b.co" });
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it("sign-up shows the message and creates nothing when the address is limited", async () => {
+    rl.consume.mockRejectedValue(
+      new ApiError(
+        429,
+        "RATE_LIMITED",
+        "Too many attempts. Try again in 5 minutes.",
+      ),
+    );
+    const out = await registerAction(
+      {},
+      form({ name: "Ann", email: "a@b.co", password: "password123" }),
+    );
+    expect(out.error).toMatch(/too many/i);
+    expect(registerUser).not.toHaveBeenCalled();
+    expect(rl.consume).toHaveBeenCalledWith(
+      expect.objectContaining({ key: "register:1.2.3.4" }),
+    );
+  });
 });
 
 describe("loginAction", () => {

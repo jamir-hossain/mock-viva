@@ -8,6 +8,19 @@ const User = vi.hoisted(() => ({
   updateOne: vi.fn(),
 }));
 vi.mock("@/models/user", () => ({ User }));
+const rl = vi.hoisted(() => ({
+  consume: vi.fn(),
+  isLimited: vi.fn(),
+  reset: vi.fn(),
+}));
+vi.mock("@/services/rate-limit/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/services/rate-limit/rate-limit")
+  >()),
+  consumeRateLimit: rl.consume,
+  isRateLimited: rl.isLimited,
+  resetRateLimit: rl.reset,
+}));
 vi.mock("@/lib/db", () => ({ connectDb: vi.fn() }));
 
 import { ApiError } from "@/lib/errors";
@@ -85,6 +98,25 @@ describe("verifyCredentials", () => {
     expect(await verifyCredentials(login)).toBeNull();
     User.findOne.mockResolvedValue(await make({ isDisabled: true }));
     expect(await verifyCredentials(login)).toBeNull();
+  });
+
+  it("counts every attempt per email and clears the count after a success", async () => {
+    User.findOne.mockResolvedValue(await make());
+    await verifyCredentials({ ...login, email: "Ann@Example.com" });
+    expect(rl.consume).toHaveBeenCalledWith(
+      expect.objectContaining({ key: "login:ann@example.com" }),
+    );
+    expect(rl.reset).toHaveBeenCalledWith("login:ann@example.com");
+
+    rl.reset.mockClear();
+    await verifyCredentials({ ...login, password: "wrong-password" });
+    expect(rl.reset).not.toHaveBeenCalled();
+  });
+
+  it("returns null without even checking the password once the limit is reached", async () => {
+    rl.consume.mockRejectedValue(new ApiError(429, "RATE_LIMITED", "Too many"));
+    expect(await verifyCredentials(login)).toBeNull();
+    expect(User.findOne).not.toHaveBeenCalled();
   });
 });
 

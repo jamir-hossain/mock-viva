@@ -30,3 +30,8 @@ export const updateMeSchema = z
     message: "Provide name or preferredLanguage",
   });
 export type UpdateMeInput = z.infer<typeof updateMeSchema>;
+
+export const deleteMeSchema = z.object({
+  password: z.string().min(1, "Enter your password").max(72),
+});
+export type DeleteMeInput = z.infer<typeof deleteMeSchema>;

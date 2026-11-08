@@ -15,6 +15,10 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 **2026-11-08, recording and R2.** Added call recording. Verified: the storage code against the real R2 bucket (signed PUT, GET with range requests, HEAD size, delete, CORS headers for `http://localhost:3000`); the whole flow in a real Chromium against a local stand-in for R2 (`pnpm dev:mock-s3`): consent, recording indicator, mixed microphone + examiner audio, upload after the call, confirmation, playback on the report page, deletion with the session. Findings: the AWS SDK leaves Content-Type out of presigned links unless `signableHeaders` is set (R2 accepted a wrong type until fixed) and adds an empty-body checksum (`requestChecksumCalculation: "WHEN_REQUIRED"`); Gemini calls sometimes fail with a network error, so the adapter now retries once on transient errors (network, 429, 5xx); a report with no recording caused a harmless-looking 404 in the browser console (the page now knows from the report). Two of my own test mistakes were also fixed (an ambiguous heading match).
 
+**2026-11-08, Docker app and browser walkthrough.** The Docker app on :3000 was driven through the Playwright MCP as a real account: dashboard, materials (PDF, DOCX, pasted text, scanned-PDF error message, delete), new session, mobile width. One bug found (mobile header overflow, see Follow-ups). **Account deletion and admin APIs** were added and run against a real in-memory MongoDB replica set (search is regex-safe, usage totals, self-protection, wrong password, cascade delete).
+
+**2026-11-08, hardening.** Login/register rate limit (real MongoDB: atomic under 20 parallel requests) and decompression limits for uploads, with tests.
+
 **Not verified yet:** the Claude adapter (no key), the live call in a browser (microphone, echo, captions on screen, a 20-minute call), any page rendering in a browser, the Docker setup, Postman, `pnpm db:seed`, the logout button.
 
 **How ticking works.** A box is ticked when the item is committed, its automated tests pass, and it has been run for real: either in the local Docker setup, or (until Docker has been run) as the built app against a real MongoDB replica set, as on 2026-11-08. This was agreed on 2026-11-08. Ticked items noted as "not yet run in Docker" must be re-checked after the first `docker compose up --build`. Items left unticked still have something unverified (a real AI key, a browser, or the code is not built).
@@ -113,7 +117,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 ### Week 09: Reports
 
 - [x] Report API (returns "evaluating" until ready) _(real report returned after the evaluation; 409 with `fields.status` for a failed session; verified in the 2026-11-08 real run with real Gemini; not yet run in Docker)_
-- [ ] Account deletion with full data removal
+- [x] Account deletion with full data removal _(`DELETE /api/me`: password check, 409 during a call or evaluation, one transaction for all records, files removed from R2 afterwards; unit-tested incl. transaction abort and run against a real in-memory MongoDB replica set; R2 file removal reuses the tested helper)_
 - [ ] Report page (score, summary, per-question results, transcript) _(score, summary, strengths, per-question cards, polling and retry written; the API serves it, but it has not been seen in a browser; no transcript or audio player yet and the report API does not return the transcript)_
 - [ ] Evaluation prompt tuned on real call transcripts
 - [ ] Audio player for the recording on the report page _(works in the browser test against the local stand-in; the report says `recordingAvailable`, so the player appears only when there is audio)_
@@ -121,10 +125,10 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 ### Week 10: Admin and full flow (Milestone M3)
 
-- [ ] Admin APIs (users, allowance, disable, usage summary)
+- [x] Admin APIs (users, allowance, disable, usage summary) _(`GET/PATCH /api/admin/users`, `GET /api/admin/usage`; 17 unit tests, and the services were run against a real in-memory MongoDB; the optional disputes route is not built)_
 - [ ] Admin dashboard UI
 - [ ] Loading, empty, and error states across the app
-- [ ] Usage and cost logging per session
+- [x] Usage and cost logging per session _(each session stores voice provider, model and `secondsUsed`; each plan and report stores model and token counts; `GET /api/admin/usage` now sums voice minutes per provider/model and tokens per model, and estimates the cost only if prices are put in `.env` (`COST_*`, never built in); run against a real MongoDB; measuring the real cost of 10 calls is the next item)_
 - [ ] Real cost of 10 calls measured
 - [ ] Full flow demo by someone outside the team
 
@@ -201,16 +205,18 @@ Tick when the feature is complete end to end.
 
 Tasks found along the way (not questions). Tick when done.
 
-- [ ] Add a rate limit to login and register (security checklist; also protects the AI cost)
+- [x] Add a rate limit to login and register (security checklist; also protects the AI cost) _(MongoDB fixed-window counter, `services/rate-limit`: login 10 attempts per 15 min per email (cleared on success, also enforced inside Auth.js so direct calls are covered), register 20 per hour per IP; atomic upsert, TTL index; real MongoDB check: 5 of 20 simultaneous attempts allowed; the IP comes from `X-Forwarded-For`, so it is only a brake behind a trusted proxy)_
 - [ ] Check section splitting on 3-4 real study materials and tune it (headings are heuristic)
-- [ ] DOCX/PDF decompression-bomb limits (the 4 MB cap is on the compressed upload only)
+- [x] DOCX/PDF decompression-bomb limits (the 4 MB cap is on the compressed upload only) _(DOCX: the ZIP central directory is checked before opening: at most 2000 entries, 40 MB per entry, 100 MB in total, no ZIP64; PDF: at most 300 pages and a 30 s read timeout that cannot cancel PDF.js; unit-tested with a real 60 MB deflate bomb)_
 - [ ] Delete the recording's file in Cloudflare R2 inside `deleteSession` (TODO in the code; Week 8, when recordings exist)
 - [ ] Run the evaluation prompt on 3 hand-written transcripts and compare with team judgment (Week 6 task for track C)
 - [ ] Find the source of the `crypto.getRandomValues()` prerender message in the server log for `/dashboard` (appears when links are prefetched; pages still render; try `next build --debug-prerender`)
 - [ ] Student turns get the same start and end time when transcription arrives all at once; the report page does not use times yet, but check before showing a timeline or seeking audio
 - [ ] Run one full 5-minute call in the browser to see the one-minute notice and the automatic end at zero for real
 - [ ] Create a PRIVATE R2 bucket for MockTalk (public access off), set `R2_BUCKET` to it, remove `R2_PUBLIC_URL`, and run `E2E_RECORDING=1 pnpm e2e:ai` with the app on port 3000 (the only origin the existing CORS rule allows). See `.context/r2-guide.md`
-- [ ] The Docker app on :3000 answered 500 on every page (checked from outside, no log access). Please run `docker compose logs --tail=80 app` and share the error. Dev mode works with the same code outside Docker
+- [x] The Docker app on :3000 answered 500 (stale `next-cache` volume); fixed by removing the volume, see `.context/docker-guide.md`
+- [ ] Mobile layout: at 375px the header nav overflows horizontally ("History" is clipped, page scrolls sideways); wrap or collapse the nav (found in the Playwright MCP walkthrough, 2026-11-08)
+- [ ] Playwright MCP walkthrough still to do: live call, report and history with the real microphone (needs the user's go-ahead)
 - [ ] Rotate the Gemini key that was pasted into the chat (create a new one in Google AI Studio, update `.env.local`, delete the old one)
 - [ ] Test the call end to end with a real Gemini key in a browser: token, connection with the locked settings (the client sends the same non-secret settings the token locks), microphone audio, examiner audio, captions in English and Bangla, `ONE_MINUTE_LEFT` (sent with `sendRealtimeInput({ text })`, unverified), interruption, a full 5-minute call
 - [ ] Echo and audio quality check with and without headphones

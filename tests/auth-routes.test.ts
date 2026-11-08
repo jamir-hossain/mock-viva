@@ -5,6 +5,19 @@ const requireUser = vi.hoisted(() => vi.fn());
 const registerUser = vi.hoisted(() => vi.fn());
 const getMe = vi.hoisted(() => vi.fn());
 const updateMe = vi.hoisted(() => vi.fn());
+const rl = vi.hoisted(() => ({
+  consume: vi.fn(),
+  isLimited: vi.fn(),
+  reset: vi.fn(),
+}));
+vi.mock("@/services/rate-limit/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/services/rate-limit/rate-limit")
+  >()),
+  consumeRateLimit: rl.consume,
+  isRateLimited: rl.isLimited,
+  resetRateLimit: rl.reset,
+}));
 vi.mock("@/lib/auth", () => ({ requireUser }));
 vi.mock("@/services/auth/register-user", () => ({ registerUser }));
 vi.mock("@/services/users/get-me", () => ({ getMe }));
@@ -22,6 +35,17 @@ const json = (body: unknown) =>
 beforeEach(() => vi.resetAllMocks());
 
 describe("POST /api/auth/register", () => {
+  it("429 when the address has registered too often, before reading the body", async () => {
+    rl.consume.mockRejectedValue(
+      new ApiError(429, "RATE_LIMITED", "Too many attempts"),
+    );
+    const res = await register(
+      json({ name: "Ann", email: "a@b.co", password: "password123" }),
+    );
+    expect(res.status).toBe(429);
+    expect(registerUser).not.toHaveBeenCalled();
+  });
+
   it("201 on success", async () => {
     registerUser.mockResolvedValue({ id: "u1", name: "Ann", email: "a@b.co" });
     const res = await register(

@@ -1,10 +1,18 @@
 "use server";
 
 import { AuthError } from "next-auth";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/lib/auth";
 import { ApiError, toFieldErrors } from "@/lib/errors";
 import { loginSchema, registerSchema } from "@/lib/validation/auth";
+import {
+  clientIp,
+  consumeRateLimit,
+  isRateLimited,
+  loginLimit,
+  registerLimit,
+} from "@/services/rate-limit/rate-limit";
 import { registerUser } from "@/services/auth/register-user";
 
 // `values` hands the typed (non-secret) fields back, because React clears an uncontrolled form after
@@ -32,6 +40,13 @@ export async function loginAction(
   });
   if (!parsed.success)
     return { error: "Enter your email and password", values };
+
+  // Read-only here: the attempt itself is counted inside Auth.js, which is also reachable directly.
+  if (await isRateLimited(loginLimit(parsed.data.email)))
+    return {
+      error: "Too many sign-in attempts. Try again in a few minutes.",
+      values,
+    };
 
   let url: string;
   try {
@@ -66,10 +81,13 @@ export async function registerAction(
   if (!parsed.success) return { fields: toFieldErrors(parsed.error), values };
 
   try {
+    await consumeRateLimit(registerLimit(clientIp(await headers())));
     await registerUser(parsed.data);
   } catch (err) {
     if (err instanceof ApiError && err.code === "EMAIL_TAKEN")
       return { fields: err.fields, values };
+    if (err instanceof ApiError && err.code === "RATE_LIMITED")
+      return { error: err.message, values };
     throw err;
   }
   await signIn("credentials", {

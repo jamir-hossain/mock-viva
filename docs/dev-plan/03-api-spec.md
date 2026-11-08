@@ -30,11 +30,11 @@ All routes are Next.js route handlers under `src/app/api/`. They accept and retu
 
 | Method and path | Purpose | Body | Response |
 |---|---|---|---|
-| `POST /api/auth/register` | Create a student account | `{ name, email, password }` (password at least 8 characters) | `201 { id, name, email }` |
-| `/api/auth/*` | Login, logout, session (handled by Auth.js) | — | — |
+| `POST /api/auth/register` | Create a student account (rate limit: 20 per hour per IP, then `429`) | `{ name, email, password }` (password at least 8 characters) | `201 { id, name, email }` |
+| `/api/auth/*` | Login, logout, session (handled by Auth.js). Login is limited to 10 attempts per 15 minutes per email; further attempts fail like a wrong password | — | — |
 | `GET /api/me` | Current user and usage | — | `{ id, name, email, role, preferredLanguage, minutesLeft, periodEndsAt }` |
 | `PATCH /api/me` | Update name or preferred language | `{ name?, preferredLanguage? }` | Updated user |
-| `DELETE /api/me` | Delete account and all data | `{ password }` | `204` |
+| `DELETE /api/me` | Delete account and all data (`400` wrong password, `409` while a call or evaluation is running) | `{ password }` | `204` |
 
 ## Materials
 
@@ -104,7 +104,7 @@ Errors: `UNSUPPORTED_FILE`, `FILE_TOO_LARGE`, `EMPTY_TEXT` (for example, a scann
 |---|---|---|---|
 | `GET /api/admin/users` | List users with usage | `?q=<email or name>` | `{ items: [{ id, name, email, role, isDisabled, minutesUsed, allowance }], nextCursor }` |
 | `PATCH /api/admin/users/{id}` | Change allowance, disable, or change role | `{ monthlyMinuteAllowance?, isDisabled?, role? }` | Updated user |
-| `GET /api/admin/usage` | Totals for the dashboard | `?from=&to=` | `{ totalSessions, totalMinutes, sessionsByDay: [...], failedSessions, byLanguage: {...} }` |
+| `GET /api/admin/usage` | Totals for the dashboard | `?from=&to=` | `{ totalSessions, totalMinutes, sessionsByDay: [...], failedSessions, byLanguage: {...}, voice: [{ provider, model, sessions, minutes }], llm: { plan: [{ model, inputTokens, outputTokens }], evaluation: [...], inputTokens, outputTokens }, estimatedCostUsd }` (`estimatedCostUsd` is `null` unless the `COST_*` prices are set in `.env`; the range defaults to the last 30 days) |
 | `GET /api/admin/disputes` | Optional feature: open disputes | — | List |
 
 An admin cannot remove their own admin role or disable their own account.

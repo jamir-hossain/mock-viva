@@ -50,3 +50,6 @@ next-env.d.ts
 
 # pnpm package cache created by a container run
 /.pnpm-store/
+
+# Playwright MCP output
+.playwright-mcp/
