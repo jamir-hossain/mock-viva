@@ -39,7 +39,11 @@ vi.mock("@/lib/db", () => ({
     fn({ tx: true }),
 }));
 vi.mock("@/lib/ai/llm", () => ({
-  getLlm: () => ({ model: "test-model", generateJson: m.generateJson }),
+  getLlm: () => ({
+    name: "gemini",
+    model: "gemini-3.5-flash-lite",
+    generateJson: m.generateJson,
+  }),
 }));
 vi.mock("@/services/sessions/cleanup-sessions", () => ({
   cleanupSessions: m.cleanupSessions,
@@ -153,7 +157,8 @@ describe("createSession", () => {
     const [[docs, opts]] = m.Plan.create.mock.calls;
     expect(opts).toEqual({ session: { tx: true } });
     expect(docs[0]).toMatchObject({
-      model: "test-model",
+      llmProvider: "gemini",
+      model: "gemini-3.5-flash-lite",
       inputTokens: 100,
       outputTokens: 50,
     });
@@ -164,7 +169,11 @@ describe("createSession", () => {
     ]);
     expect(m.Session.updateOne).toHaveBeenCalledWith(
       { _id: expect.anything(), userId: ME, status: "planning" },
-      { status: "ready" },
+      // 100 input and 50 output tokens of gemini-3.5-flash-lite ($0.15 and $1.25 per million tokens)
+      {
+        status: "ready",
+        cost: { planUsd: 0.0000775, totalUsd: 0.0000775, unpriced: [] },
+      },
       { session: { tx: true } },
     );
   });

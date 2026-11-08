@@ -27,6 +27,8 @@ const planSchema = new Schema(
         sourceSection: { type: String },
       },
     ],
+    // The provider is kept next to the model so the cost of the plan can be priced later.
+    llmProvider: { type: String },
     model: { type: String, required: true },
     // Token counts for cost reporting (docs/dev-plan/04-voice-and-ai.md).
     inputTokens: { type: Number },

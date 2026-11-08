@@ -166,7 +166,14 @@ describe("getUsage", () => {
   it("combines totals, days and languages", async () => {
     m.Session.aggregate
       .mockResolvedValueOnce([
-        { _id: null, totalSessions: 3, totalSeconds: 630, failedSessions: 1 },
+        {
+          _id: null,
+          totalSessions: 3,
+          totalSeconds: 630,
+          failedSessions: 1,
+          aiCostUsd: 0.1102,
+          sessionsWithCost: 3,
+        },
       ])
       .mockResolvedValueOnce([
         { _id: "2026-11-09", sessions: 3, minutes: 10.5 },
@@ -188,9 +195,6 @@ describe("getUsage", () => {
     m.Report.aggregate.mockResolvedValue([
       { _id: "text-1", inputTokens: 3000, outputTokens: 400 },
     ]);
-    vi.stubEnv("COST_VOICE_USD_PER_MINUTE", "0.01");
-    vi.stubEnv("COST_LLM_INPUT_USD_PER_MTOK", "1");
-    vi.stubEnv("COST_LLM_OUTPUT_USD_PER_MTOK", "2");
     const out = await getUsage({}, NOW);
     expect(out).toMatchObject({
       totalSessions: 3,
@@ -207,10 +211,10 @@ describe("getUsage", () => {
         inputTokens: 4000,
         outputTokens: 600,
       },
-      // 10.5 min * 0.01 + 4000/1e6 * 1 + 600/1e6 * 2
-      estimatedCostUsd: 0.1102,
+      // added up from what each session stored, not worked out again from prices
+      aiCostUsd: 0.1102,
+      sessionsWithCost: 3,
     });
-    vi.unstubAllEnvs();
     // Default range is the last 30 days.
     expect(out.from).toEqual(new Date("2026-10-11T00:00:00Z"));
   });
@@ -219,9 +223,6 @@ describe("getUsage", () => {
     m.Session.aggregate.mockResolvedValue([]);
     m.Plan.aggregate.mockResolvedValue([]);
     m.Report.aggregate.mockResolvedValue([]);
-    vi.stubEnv("COST_VOICE_USD_PER_MINUTE", "");
-    vi.stubEnv("COST_LLM_INPUT_USD_PER_MTOK", "");
-    vi.stubEnv("COST_LLM_OUTPUT_USD_PER_MTOK", "");
     const out = await getUsage({}, NOW);
     expect(out).toMatchObject({
       totalSessions: 0,

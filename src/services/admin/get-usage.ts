@@ -3,7 +3,6 @@ import type { AdminUsageQuery } from "@/lib/validation/admin";
 import { Plan } from "@/models/plan";
 import { Report } from "@/models/report";
 import { Session } from "@/models/session";
-import { estimateCostUsd, getCostRates } from "./cost-rates";
 
 const DAY_MS = 86_400_000;
 
@@ -24,6 +23,8 @@ export async function getUsage(
         totalSessions: number;
         totalSeconds: number;
         failedSessions: number;
+        aiCostUsd: number;
+        sessionsWithCost: number;
       }>([
         { $match: range },
         {
@@ -31,6 +32,11 @@ export async function getUsage(
             _id: null,
             totalSessions: { $sum: 1 },
             totalSeconds: { $sum: { $ifNull: ["$secondsUsed", 0] } },
+            // The cost stored on each session when its parts happened (see services/costs).
+            aiCostUsd: { $sum: { $ifNull: ["$cost.totalUsd", 0] } },
+            sessionsWithCost: {
+              $sum: { $cond: [{ $ifNull: ["$cost", false] }, 1, 0] },
+            },
             failedSessions: {
               $sum: { $cond: [{ $eq: ["$status", "failed"] }, 1, 0] },
             },
@@ -84,7 +90,6 @@ export async function getUsage(
     ]);
 
   const t = totals[0];
-  const voiceMinutes = voice.reduce((sum, v) => sum + v.seconds / 60, 0);
   const inputTokens = [...planTokens, ...evalTokens].reduce(
     (sum, r) => sum + r.inputTokens,
     0,
@@ -118,11 +123,9 @@ export async function getUsage(
       outputTokens,
     },
     // null when no prices are set in .env (see cost-rates.ts).
-    estimatedCostUsd: estimateCostUsd(getCostRates(), {
-      voiceMinutes,
-      inputTokens,
-      outputTokens,
-    }),
+    // Added up from what each session stored, not worked out again from today's prices.
+    aiCostUsd: t?.aiCostUsd ?? 0,
+    sessionsWithCost: t?.sessionsWithCost ?? 0,
   };
 }
 

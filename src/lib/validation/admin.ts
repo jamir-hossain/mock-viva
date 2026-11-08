@@ -38,3 +38,17 @@ export type AdminUsageQuery = z.infer<typeof adminUsageQuerySchema>;
 // input: this always creates an examiner.
 export const createExaminerSchema = registerSchema;
 export type CreateExaminerInput = z.infer<typeof createExaminerSchema>;
+
+// The AI cost list: sessions newest first, optionally within a date range.
+export const listCostsQuerySchema = z
+  .object({
+    from: z.coerce.date().optional(),
+    to: z.coerce.date().optional(),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+    cursor: objectIdSchema.optional(),
+  })
+  .refine((v) => !v.from || !v.to || v.from <= v.to, {
+    message: "from must be before to",
+    path: ["from"],
+  });
+export type ListCostsQuery = z.infer<typeof listCostsQuerySchema>;

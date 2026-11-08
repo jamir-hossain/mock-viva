@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Card, EmptyState, PageSkeleton } from "@/components/ui/feedback";
+import { formatUsd } from "@/lib/format-usd";
 import { getPageAdmin } from "@/lib/page-auth";
 import { getUsage } from "@/services/admin/get-usage";
 import { listDisputes } from "@/services/admin/list-disputes";
@@ -90,16 +91,16 @@ async function OverviewContent({
           <Stat label="Call minutes" value={number(usage.totalMinutes)} />
           <Stat label="Failed sessions" value={number(usage.failedSessions)} />
           <Stat
-            label="Estimated cost"
+            label="AI cost"
             value={
-              usage.estimatedCostUsd === null
-                ? "Not set"
-                : `$${usage.estimatedCostUsd.toFixed(2)}`
+              usage.sessionsWithCost === 0
+                ? "None yet"
+                : formatUsd(usage.aiCostUsd)
             }
             hint={
-              usage.estimatedCostUsd === null
-                ? "Put prices in .env (COST_*) to see it"
-                : undefined
+              usage.sessionsWithCost === 0
+                ? "Stored for every conversation"
+                : `${usage.sessionsWithCost} conversations, see AI costs`
             }
           />
         </ul>

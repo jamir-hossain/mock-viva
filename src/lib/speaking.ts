@@ -17,7 +17,7 @@ export type TimedTurn = {
 };
 
 const WORD = /[\p{L}\p{M}\p{N}'’]+/gu;
-const countWords = (text: string) => text.match(WORD)?.length ?? 0;
+export const countWords = (text: string) => text.match(WORD)?.length ?? 0;
 
 // Fillers a student typically says. "like" only counts between commas, because "I like databases"
 // is not a filler. The Bangla list is short on purpose: these are the common ones.
@@ -56,7 +56,7 @@ export function countFillers(text: string): number {
 export const LONG_PAUSE_MS = 4000;
 // Examiner audio keeps playing after its last transcript piece arrived (the voice API sends audio
 // faster than real time), so its end is estimated from its length: about 2.5 words a second.
-const EXAMINER_WORDS_PER_SECOND = 2.5;
+export const EXAMINER_WORDS_PER_SECOND = 2.5;
 // Below this much speech a pace is just noise.
 const MIN_SPEECH_MS = 5000;
 const MIN_WORDS = 10;

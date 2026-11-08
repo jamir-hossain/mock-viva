@@ -17,7 +17,7 @@ openssl rand -base64 32      # paste after AUTH_SECRET=
 docker compose down -v
 docker compose up --build -d
 
-# Wait until the app answers, then create the indexes and the two accounts (admin and demo student)
+# Wait until the app answers, then create the indexes and the two accounts (owner and demo student)
 docker compose exec app pnpm db:indexes
 docker compose exec app pnpm db:seed
 ```
@@ -26,7 +26,7 @@ Open <http://localhost:3000>. The seed creates:
 
 | Account | Email | Password |
 |---|---|---|
-| Admin | `admin@mocktalk.local` | `SEED_ADMIN_PASSWORD` |
+| Owner (admin dashboard) | `admin@mocktalk.local` | `SEED_ADMIN_PASSWORD` |
 | Demo student | `student@mocktalk.local` | `SEED_STUDENT_PASSWORD` |
 
 ### An account for the instructor
@@ -39,7 +39,7 @@ docker compose exec \
   app pnpm db:seed
 ```
 
-(`db:seed` skips emails that exist, so the admin and demo student are left alone.) The monthly allowance is `DEFAULT_MONTHLY_MINUTES` (60 if empty). To change one person's allowance, log in as the admin, open **Admin**, and edit the number next to their name.
+(`db:seed` skips emails that exist, so the owner and demo student are left alone.) Examiners are added by the owner on **Admin → Users → Add an examiner**. The monthly allowance is `DEFAULT_MONTHLY_MINUTES` (60 if empty). To change one person's allowance, log in as the admin, open **Admin**, and edit the number next to their name.
 
 ### Optional: saving call recordings
 
@@ -65,7 +65,7 @@ Needs a **private** Cloudflare R2 bucket: follow [.context/r2-guide.md](../.cont
 6. **Dispute**: on one question press *Disagree with this score?* and send a short comment.
 7. **Bangla**: start a second 5-minute session with language **Bangla** (the plan is written in Bangla; speak Bangla to the examiner).
 8. **Progress and history**: show the score chart and the weak topics. Mention that weak topics come back in the next plan for the same material.
-9. **Admin** (log in as admin in a private window): usage cards, the dispute you just made, users and allowances.
+9. **Admin dashboard** (log in as the owner in a private window; it opens on its own dashboard): usage cards, **AI costs** (what each conversation cost, including the one you just made), the dispute you just made, **Users** (add an examiner, disable an account, change a role, set an allowance).
 
 ## 4. If something fails
 

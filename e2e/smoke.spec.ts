@@ -64,6 +64,8 @@ test("sign up shows field errors, and a duplicate email is refused", async ({
   const user = newUser();
   await register(page, user);
   await page.getByRole("button", { name: "Log out" }).click();
+  // Wait for the logout to finish: while the login cookie still exists, /register sends you to the dashboard.
+  await expect(page).toHaveURL(/\/login/);
   await page.goto("/register");
   await page.getByLabel("Name").fill(user.name);
   await page.getByLabel("Email").fill(user.email);
@@ -244,4 +246,38 @@ test("admin pages are closed to a student, and the admin link is not shown", asy
   );
   expect(status).toBe(403);
   await deleteAccountViaApi(page, user);
+});
+
+test("a logged-in student is sent away from the login and sign-up pages", async ({
+  page,
+}) => {
+  const user = await register(page);
+  for (const path of ["/login", "/register"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/dashboard$/);
+  }
+  await deleteAccountViaApi(page, user);
+});
+
+test("an account that was deleted while its login cookie lives on does not loop between pages", async ({
+  browser,
+  page,
+}) => {
+  const user = await register(page);
+  // A second browser holding the same login.
+  const other = await browser.newContext();
+  await other.addCookies(await page.context().cookies());
+  const second = await other.newPage();
+  await second.goto("/dashboard");
+  await expect(second).toHaveURL(/\/dashboard$/);
+
+  await deleteAccountViaApi(page, user);
+
+  // The second browser still has a cookie for an account that no longer exists.
+  await second.goto("/login");
+  await expect(second).toHaveURL(/\/login\?notice=expired/);
+  await expect(second.getByText(/session ended/i)).toBeVisible();
+  await second.goto("/dashboard");
+  await expect(second).toHaveURL(/\/login\?callbackUrl=%2Fdashboard/);
+  await other.close();
 });

@@ -3,6 +3,8 @@ import { buildPlanPrompt } from "@/lib/ai/prompts/plan";
 import { planOutputSchema } from "@/lib/ai/schemas";
 import { connectDb, withTransaction } from "@/lib/db";
 import { personaFor } from "@/lib/personas";
+import { llmRatesFor } from "@/services/costs/pricing";
+import { llmCostUsd, mergeCost } from "@/services/costs/session-cost";
 import { ApiError } from "@/lib/errors";
 import type { CreateSessionInput } from "@/lib/validation/sessions";
 import { Material } from "@/models/material";
@@ -55,7 +57,8 @@ export async function createSession(userId: string, input: CreateSessionInput) {
     );
     const updated = await Session.updateOne(
       { _id: session._id, userId, status: "planning" },
-      { status: "ready" },
+      // The plan's cost is stored with the session as soon as the plan exists.
+      { status: "ready", cost: mergeCost(undefined, { plan: plan.costUsd }) },
       { session: tx },
     );
     if (updated.modifiedCount !== 1) {
@@ -136,10 +139,13 @@ async function generatePlanOrFail(
       // Ids are assigned here, in order, instead of trusting the model's numbering.
       questions: data.questions.map((q, i) => ({ ...q, id: `q${i + 1}` })),
       meta: {
+        llmProvider: llm.name,
         model: llm.model,
         inputTokens: usage.inputTokens,
         outputTokens: usage.outputTokens,
       },
+      // What this plan cost; null if the model has no known price.
+      costUsd: llmCostUsd(llmRatesFor(llm.name, llm.model), usage),
     };
   } catch (err) {
     // Keep the failed session so the student can see it in their history.

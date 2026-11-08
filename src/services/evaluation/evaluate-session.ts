@@ -12,6 +12,12 @@ import { Plan } from "@/models/plan";
 import { Report } from "@/models/report";
 import { Session } from "@/models/session";
 import { Turn } from "@/models/turn";
+import { llmRatesFor } from "@/services/costs/pricing";
+import {
+  llmCostUsd,
+  mergeCost,
+  voiceCostForSession,
+} from "@/services/costs/session-cost";
 import { updateTopicProgress } from "@/services/progress/update-topic-progress";
 import { calculateOverallScore } from "./calculate-score";
 
@@ -65,6 +71,28 @@ export async function evaluateSession(sessionId: string): Promise<void> {
     // From the transcript and its timing, not from the AI, so it never changes the score.
     const speakingMetrics = calculateSpeakingMetrics(turns) ?? undefined;
 
+    // What this conversation cost, now that the call and the scoring are both over. The plan's part was
+    // stored when the session was created; the voice and the scoring are added here.
+    // Either the AI call's details or just { model: "none" } when no call was made.
+    const meta: {
+      llmProvider?: string;
+      model: string;
+      inputTokens?: number;
+      outputTokens?: number;
+    } = evaluated.meta;
+    const cost = mergeCost(session.cost, {
+      voice: voiceCostForSession(
+        session,
+        allTurns.filter((t) => t.speaker === "examiner").map((t) => t.text),
+      ),
+      evaluation: meta.llmProvider
+        ? llmCostUsd(llmRatesFor(meta.llmProvider, meta.model), {
+            inputTokens: meta.inputTokens ?? 0,
+            outputTokens: meta.outputTokens ?? 0,
+          })
+        : 0, // no AI call was made (the student never answered)
+    });
+
     // The report and the status change are saved together.
     await withTransaction(async (tx) => {
       await Report.create(
@@ -85,7 +113,7 @@ export async function evaluateSession(sessionId: string): Promise<void> {
       );
       const done = await Session.updateOne(
         { _id: session._id, status: "evaluating" },
-        { status: "completed" },
+        { status: "completed", cost },
         { session: tx },
       );
       // For example the cleanup already marked it failed: save nothing.
@@ -109,11 +137,32 @@ export async function evaluateSession(sessionId: string): Promise<void> {
       sessionId,
       (err as Error).message,
     );
+    // The voice was paid for even though scoring failed, so its cost is stored now. A retry adds the
+    // scoring part later; setting the voice part again then replaces it, never adds it twice.
+    const cost = await voiceCostAfterFailure(sessionId).catch(() => undefined);
     await Session.updateOne(
       { _id: sessionId, status: "evaluating" },
-      { status: "failed", errorMessage: "Evaluation failed" },
+      {
+        status: "failed",
+        errorMessage: "Evaluation failed",
+        ...(cost && { cost }),
+      },
     ).catch(() => {});
   }
+}
+
+async function voiceCostAfterFailure(sessionId: string) {
+  const session = await Session.findById(sessionId);
+  if (!session) return undefined;
+  const examiner = await Turn.find({ sessionId, speaker: "examiner" })
+    .select("text")
+    .lean();
+  return mergeCost(session.cost, {
+    voice: voiceCostForSession(
+      session,
+      examiner.map((t) => t.text),
+    ),
+  });
 }
 
 async function askModel(

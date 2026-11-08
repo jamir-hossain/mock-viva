@@ -23,7 +23,7 @@ docker compose exec app pnpm db:indexes
 docker compose exec app pnpm db:seed
 ```
 
-Open <http://localhost:3000>. The seed creates `admin@mocktalk.local` and `student@mocktalk.local` with the `SEED_*` passwords from `.env.local` (change the emails with `SEED_ADMIN_EMAIL` and `SEED_STUDENT_EMAIL`). You can also sign up as a new student on the site.
+Open <http://localhost:3000>. The seed creates an **owner** (`admin@mocktalk.local`, who uses the admin dashboard) and a student (`student@mocktalk.local`) with the `SEED_*` passwords from `.env.local` (change the emails with `SEED_ADMIN_EMAIL` and `SEED_STUDENT_EMAIL`). You can also sign up as a new student on the site.
 
 | What | Where to look |
 |---|---|
@@ -35,9 +35,20 @@ Open <http://localhost:3000>. The seed creates `admin@mocktalk.local` and `stude
 | Things that are not finished or not verified | [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md) |
 | Calling the API by hand | [docs/postman/](docs/postman/) (Postman collection and environment) |
 
+### Roles
+
+| Role | Who | What they use |
+|---|---|---|
+| `student` | Everyone who signs up | The student app: materials, sessions, reports, progress |
+| `examiner` | Added by an owner on **Admin → Users → Add an examiner** (they cannot sign up) | The student app for now; examiner features and their own plan come later |
+| `owner` | Runs the platform | A separate admin dashboard: usage, users (add examiners, disable accounts, change roles, allowances), AI costs, score disputes |
+
+The first owner comes from `pnpm db:seed`, or from an existing account:
+`node --env-file-if-exists=.env.local --import tsx scripts/set-role.ts <email> owner` (run it inside the app container with `docker compose exec app`). Logged-in people are sent away from the login and sign-up pages, and the owner is sent to `/admin` instead of the student pages.
+
 ### Which keys do I need?
 
-- **Nothing** to browse the app, add materials, read pages and use the admin pages.
+- **Nothing** to browse the app, add materials, read pages and use the admin dashboard.
 - **A text AI key** (`LLM_*`) to make question plans and score calls.
 - **A voice AI key** (`VOICE_*`) for the live call. Gemini Live is the default; OpenAI Realtime is also built.
 - **R2 credentials** only if students should be able to save call recordings.

@@ -210,7 +210,10 @@ describe("evaluateSession", () => {
     });
     expect(m.Session.updateOne).toHaveBeenCalledWith(
       { _id: session._id, status: "evaluating" },
-      { status: "completed" },
+      {
+        status: "completed",
+        cost: expect.objectContaining({ totalUsd: expect.any(Number) }),
+      },
       { session: { tx: true } },
     );
   });

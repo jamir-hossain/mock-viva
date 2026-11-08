@@ -23,7 +23,7 @@ The proposal lists `transcripts` as a collection. We store transcript turns in a
 | `name` | string | Required, 2–60 characters |
 | `email` | string | Required, lowercase, **unique index** |
 | `passwordHash` | string | bcrypt hash; never returned by any API |
-| `role` | `"student" \| "admin"` | Default `student` |
+| `role` | `"student" \| "examiner" \| "owner"` | Default `student`. Examiners are only created by an owner from the admin dashboard (no examiner features or plan yet). The owner runs the platform and has the admin dashboard. Never taken from user input at sign-up |
 | `monthlyMinuteAllowance` | number | Default from `DEFAULT_MONTHLY_MINUTES` |
 | `secondsUsedThisPeriod` | number | Usage in the current period, in seconds (shown to users as minutes) |
 | `periodStart` | Date | Start of the current monthly period; reset logic in [04-voice-and-ai.md](04-voice-and-ai.md#cost-and-usage-controls) |
@@ -66,6 +66,7 @@ MongoDB documents are limited to 16 MB, so the 200,000-character cap leaves plen
 | `endedAt` | Date | Set on `/end` or by cleanup |
 | `endReason` | `"time_up" \| "student_ended" \| "disconnected" \| "error"` | |
 | `secondsUsed` | number | `min(endedAt, expiresAt) - startedAt`, calculated on the server |
+| `cost` | object | What the conversation cost in AI services, in US dollars: `planUsd` (written when the plan is made), `voiceUsd` and `evaluationUsd` (written when scoring ends, in the same transaction as the report), `totalUsd` (sum of the priced parts) and `unpriced` (parts whose model has no known price). Each part is set once, so a retried scoring never counts twice. Prices: `src/services/costs/pricing.ts` |
 | `errorMessage` | string | Optional, for failed sessions |
 
 Index: `{ userId: 1, createdAt: -1 }` and `{ status: 1, expiresAt: 1 }` (used by cleanup).
@@ -96,6 +97,7 @@ One per session. Created before the call.
 | `sessionId` | ObjectId → sessions | **Unique index** |
 | `questions` | array of question objects | See below |
 | `model` | string | Claude model used |
+| `llmProvider` | string | Provider of the plan call, kept so its cost can be priced later |
 | `inputTokens`, `outputTokens` | number | Token counts of the plan call, for cost reports |
 
 Each question:

@@ -35,6 +35,21 @@ const sessionSchema = new Schema(
     endedAt: { type: Date },
     endReason: { type: String, enum: END_REASONS },
     secondsUsed: { type: Number },
+    // What this conversation cost in AI services, in US dollars (docs/dev-plan/02-data-model.md). Each part
+    // is stored when it happens: the question plan at creation, the voice and the scoring when scoring ends.
+    cost: {
+      type: new Schema(
+        {
+          planUsd: { type: Number, default: undefined },
+          voiceUsd: { type: Number, default: undefined },
+          evaluationUsd: { type: Number, default: undefined },
+          totalUsd: { type: Number, default: 0 },
+          // Parts that could not be priced because the model has no known price.
+          unpriced: [{ type: String, enum: ["plan", "voice", "evaluation"] }],
+        },
+        { _id: false },
+      ),
+    },
     errorMessage: { type: String },
   },
   { timestamps: true },
@@ -43,6 +58,8 @@ sessionSchema.index({ userId: 1, createdAt: -1 });
 sessionSchema.index({ userId: 1, status: 1 });
 // Used by the cleanup of expired live sessions.
 sessionSchema.index({ status: 1, expiresAt: 1 });
+// The admin cost list, newest first.
+sessionSchema.index({ "cost.totalUsd": 1, _id: -1 });
 
 export type SessionDoc = InferSchemaType<typeof sessionSchema>;
 export const Session: Model<SessionDoc> =

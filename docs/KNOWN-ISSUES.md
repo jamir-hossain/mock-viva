@@ -22,6 +22,14 @@ Written 2026-11-08. This list is honest about what is **not finished** and what 
 - **Speech timing comes from the microphone level.** Without headphones, the examiner's voice leaking into the microphone can count as the student speaking. Echo cancellation is on, so this should be small; it is untested with speakers. A call made before this fix has no timing, and its report says "Not measured".
 - **The `crypto.getRandomValues()` console message** appeared once on the first load of a report right after login on the Docker app. It did not return on a cold server or on later loads; it only exists in dev mode and nothing renders wrongly.
 
+## Roles, costs and the admin dashboard (2026-11-08)
+
+- **Examiners have no features of their own yet.** An owner can add examiner accounts, but for now they use the student app. Their own plan and tools come later. There are no pricing plans at all yet (that is the future billing phase).
+- **Owners have no student pages.** An owner is sent to the admin dashboard from every student page, so an owner cannot practice with the same account (use a student account for that). Owners also have no account page; the last active owner cannot delete their account.
+- **An owner chooses the examiner's first password** and passes it on. There is no password change or reset by email yet, for anyone.
+- **The cost of a conversation is an estimate for the voice part.** The call length is exact, and Gemini bills the audio the model hears and speaks. How long the examiner spoke is estimated from its words (2.5 words a second), so the voice cost can be off by a few tens of percent. Exact token counts from the provider would be better and are not captured yet. The plan and scoring parts use the real token counts.
+- **Prices are built in** for the two models in use, copied from the Gemini pricing page on 2026-11-08, and must be updated by hand when the provider changes them (or set `COST_*` in `.env`). A model with no known price shows as "not priced" and is left out of the totals. Failed scoring attempts are not billed to the conversation, because their token counts are never returned.
+
 ## Limits and decisions
 
 - **A dropped call is not resumed.** If the connection is lost, the call ends as `disconnected`, the saved turns are scored, and the student starts a new session. Reconnect and session resumption were left out ("if needed" in the plan) until the long-call test shows they are.
