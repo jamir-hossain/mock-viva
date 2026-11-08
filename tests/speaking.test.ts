@@ -131,6 +131,16 @@ describe("transcripts without real timing", () => {
     expect(m?.longPauseCount).toBeNull();
   });
 
+  it("does not blame the student for missing timing: pace says it was not measured", () => {
+    const [pace] = speakingTips({
+      wordsPerMinute: null,
+      fillerWordCount: 0,
+      longPauseCount: null,
+    });
+    expect(pace.value).toBe("Not measured");
+    expect(pace.tip).not.toMatch(/full sentences/);
+  });
+
   it("explains a missing pause count instead of showing a number", () => {
     const tip = speakingTips({
       wordsPerMinute: null,

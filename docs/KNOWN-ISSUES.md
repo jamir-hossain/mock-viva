@@ -6,7 +6,7 @@ Written 2026-11-08. This list is honest about what is **not finished** and what 
 
 | Area | State |
 |---|---|
-| **The live call with a real microphone** | Verified with a fake microphone in a real Chromium against real Gemini (the whole flow, including the report). **Not** run by a person speaking: echo, headphones versus speakers, noise, accents and how the interruption feels are untested |
+| **The live call with a real microphone** | One real Bangla call by a person worked end to end (see above). Not yet checked: English, echo with speakers versus headphones, the one-minute notice, interruption, noisy rooms |
 | **Long calls** | A full 5-minute call (the one-minute notice and the automatic end at zero) and a 20-minute call were never run. Whether one Gemini Live connection can last 20 minutes is unknown |
 | **OpenAI voice and text, and Claude** | Written from the docs and unit-tested with fakes. No key was available. OpenRouter text is verified with a real key |
 | **Bangla speech** | Question plans in Bangla work (text). Spoken Bangla and its captions were not tested by Bangla speakers |
@@ -14,6 +14,13 @@ Written 2026-11-08. This list is honest about what is **not finished** and what 
 | **Real cost of calls** | The admin page can add up tokens and minutes; the real price of 10 calls has not been measured |
 | **Weak-topic review effect** | The topic scores and the prompt change are tested, but nobody has compared real plans before and after |
 | **Postman** | The collection was written but never imported and run |
+
+## Found in the first real call (2026-11-08) and what is still true
+
+- **Speech-to-text noise.** Short sounds were transcribed as `el` and as Hindi words in a Bangla call. Gemini's native-audio models detect the language themselves and have no language setting, so this cannot be prevented, only handled: such turns are not scored or measured and show as "unclear audio". The examiner itself heard the real sound and answered it; its instructions now say to wait and not react.
+- **The scoring fix and the new examiner rules have not been through another real call.** Re-running the saved transcript gave 52 instead of 80, which fits what the student said, but the changed examiner behavior (no giving away answers, ignoring noise) needs the next real call to confirm.
+- **Speech timing comes from the microphone level.** Without headphones, the examiner's voice leaking into the microphone can count as the student speaking. Echo cancellation is on, so this should be small; it is untested with speakers. A call made before this fix has no timing, and its report says "Not measured".
+- **The `crypto.getRandomValues()` console message** appeared once on the first load of a report right after login on the Docker app. It did not return on a cold server or on later loads; it only exists in dev mode and nothing renders wrongly.
 
 ## Limits and decisions
 

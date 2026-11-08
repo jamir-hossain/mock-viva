@@ -114,13 +114,22 @@ export type Tip = { label: string; value: string; tip: string };
 
 // Plain-language indicators with one tip each (a good pace for speaking is about 110 to 160 words a minute).
 export function speakingTips(m: SpeakingMetrics): Tip[] {
+  // No pause count means the transcript had no timing at all; that is a different reason from too
+  // little speech, and the tip must not blame the student for it.
+  const noTiming = m.longPauseCount === null;
   const pace: Tip =
     m.wordsPerMinute === null
-      ? {
-          label: "Pace",
-          value: "Not enough speech",
-          tip: "Answer in full sentences so your pace can be measured.",
-        }
+      ? noTiming
+        ? {
+            label: "Pace",
+            value: "Not measured",
+            tip: "This session has no timing for your answers, so your pace could not be worked out.",
+          }
+        : {
+            label: "Pace",
+            value: "Not enough speech",
+            tip: "Answer in full sentences so your pace can be measured.",
+          }
       : m.wordsPerMinute < 100
         ? {
             label: "Pace",

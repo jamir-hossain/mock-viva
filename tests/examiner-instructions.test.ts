@@ -63,6 +63,20 @@ describe("buildExaminerInstructions", () => {
     expect(text).toContain("friendly examiner conducting a viva");
   });
 
+  it("keeps the examiner from giving away answers and from reacting to noise (found in a real call)", () => {
+    const text = buildExaminerInstructions(session, questions);
+    expect(text).toContain(
+      "Do not state the missing part or the correct answer yourself",
+    );
+    expect(text).toContain("never the full answer");
+    expect(text).toMatch(
+      /very short sound, a cough, breathing or unclear audio/,
+    );
+    expect(text).toContain(
+      "Never say an answer was good, right or fine unless the student actually gave it",
+    );
+  });
+
   it("leaves the expected points out by default (they are the answers)", () => {
     expect(buildExaminerInstructions(session, questions)).not.toContain(
       "SECRET POINT A",
