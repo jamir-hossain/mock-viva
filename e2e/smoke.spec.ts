@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { addPastedMaterial, newUser, register } from "./helpers";
+import {
+  addPastedMaterial,
+  deleteAccountViaApi,
+  newUser,
+  register,
+} from "./helpers";
 
 // No AI keys needed: pages, forms, login and materials in a real browser.
 test("visitors are sent to the login page, then can sign up and see an empty dashboard", async ({
@@ -174,8 +179,14 @@ test("the app header fits on a phone without sideways scrolling", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  await register(page);
-  for (const path of ["/dashboard", "/materials", "/history", "/account"]) {
+  const user = await register(page);
+  for (const path of [
+    "/dashboard",
+    "/materials",
+    "/history",
+    "/progress",
+    "/account",
+  ]) {
     await page.goto(path);
     await expect(page.getByRole("link", { name: "History" })).toBeVisible();
     const overflow = await page.evaluate(
@@ -185,4 +196,52 @@ test("the app header fits on a phone without sideways scrolling", async ({
     );
     expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
   }
+  await deleteAccountViaApi(page, user);
+});
+
+test("progress page: a new student sees an empty state, and the menu links to it", async ({
+  page,
+}) => {
+  const user = await register(page);
+  await page.getByRole("link", { name: "Progress" }).click();
+  await expect(page).toHaveURL(/\/progress/);
+  await expect(page.getByRole("heading", { name: "Progress" })).toBeVisible();
+  await expect(page.getByText("No finished sessions yet")).toBeVisible();
+  await deleteAccountViaApi(page, user);
+});
+
+test("new session form: choose an examiner style and see what it means", async ({
+  page,
+}) => {
+  const user = await register(page);
+  await addPastedMaterial(page, "Persona test notes");
+  await page.goto("/sessions/new");
+
+  const style = page.getByLabel("Examiner style");
+  await expect(style).toHaveValue("friendly_examiner");
+  await expect(style.locator("option")).toHaveText([
+    "Friendly examiner",
+    "Strict professor",
+    "Technical lead",
+    "HR interviewer",
+  ]);
+  await style.selectOption("strict_professor");
+  await expect(page.getByText(/Formal and demanding/)).toBeVisible();
+  await expect(page.getByText(/not how you are scored/)).toBeVisible();
+
+  await deleteAccountViaApi(page, user);
+});
+
+test("admin pages are closed to a student, and the admin link is not shown", async ({
+  page,
+}) => {
+  const user = await register(page);
+  await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/dashboard/);
+  const status = await page.evaluate(
+    async () => (await fetch("/api/admin/users")).status,
+  );
+  expect(status).toBe(403);
+  await deleteAccountViaApi(page, user);
 });

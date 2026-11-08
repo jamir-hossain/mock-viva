@@ -27,6 +27,8 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 **2026-11-08, optional features.** Personas, speaking metrics, score disputes, weak-topic review, progress charts and the printable report were built and checked with real data in the browser on the Docker app (QA accounts, deleted afterwards: the delete removed their sessions, reports, disputes and topic scores). Bugs found by real runs: Mongoose needs `updatePipeline: true` for the topic update (mocks missed it); Bangla vowel signs are Unicode marks, so a letters-only word regex split Bangla words (caught by a test).
 
+**2026-11-08, e2e.** The browser suite is now 13 tests (12 run without AI keys): added the account page, phone-width header, progress empty state, examiner styles and the closed admin pages; the new ones delete their own accounts. All 12 pass on the Docker app.
+
 **Not verified yet:** the OpenAI adapters (no key), the Claude adapter (no key), the live call in a browser (microphone, echo, captions on screen, a 20-minute call), the report, history and call pages in a browser, Postman.
 
 **How ticking works.** A box is ticked when the item is committed, its automated tests pass, and it has been run for real: either in the local Docker setup, or (until Docker has been run) as the built app against a real MongoDB replica set, as on 2026-11-08. This was agreed on 2026-11-08. Ticked items noted as "not yet run in Docker" must be re-checked after the first `docker compose up --build`. Items left unticked still have something unverified (a real AI key, a browser, or the code is not built).
@@ -233,7 +235,7 @@ Tasks found along the way (not questions). Tick when done.
 - [x] Pages are covered by Playwright browser tests (`pnpm e2e`, `pnpm e2e:ai`); Vitest still only covers logic
 - [x] Session detail page says the call cannot start yet for `ready` sessions, until the live call screen exists (Weeks 7-8) _(stale: the page has no such text any more; the call screen exists)_
 - [x] Run `docker compose up --build` once, then `pnpm db:indexes` and `pnpm db:seed`, and re-check the items ticked "not yet run in Docker" _(done with the Docker app on 2026-11-08: pages, auth, materials, sessions, admin, account, progress, report, disputes and the PDF layout were driven in a browser against it; the live call and recording were not)_
-- [ ] Import `docs/postman/` into Postman and run the whole flow
+- [ ] Import `docs/postman/` into Postman and run the whole flow _(2026-11-08: I tried to run it with `newman`, but downloading and running an external tool was blocked, so it is still unrun; the collection was updated for the recording, admin and delete-account routes)_
 
 ## Open Questions
 

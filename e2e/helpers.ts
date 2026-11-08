@@ -40,3 +40,22 @@ export async function addPastedMaterial(page: Page, title = "E2E notes") {
   await page.getByRole("button", { name: "Add material" }).click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 }
+
+// Deletes the logged-in account through the real API, so a test can leave nothing behind.
+export async function deleteAccountViaApi(
+  page: Page,
+  user: { password: string },
+) {
+  const status = await page.evaluate(
+    async (password) =>
+      (
+        await fetch("/api/me", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password }),
+        })
+      ).status,
+    user.password,
+  );
+  expect(status).toBe(204);
+}
