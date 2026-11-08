@@ -46,15 +46,18 @@ Before saying a task is finished, run `lint`, `typecheck`, and `test`, and repor
 
 ## Hard rules
 
-1. **No secrets in code or in the browser.** Keys come from `process.env` in server code only. Never prefix a secret with `NEXT_PUBLIC_`. Never commit `.env.local`. Add every new variable to `.env.example` (empty value).
-2. **Every API route checks auth, and ownership for any ID.** Another user's document returns **404**, not 403. Admin routes check `role === "admin"`.
-3. **Validate all input and all AI JSON output with Zod** before using or saving it.
-4. **The server owns time and usage.** Use server timestamps for `startedAt`, `expiresAt`, `endedAt`, and `secondsUsed = min(endedAt, expiresAt) - startedAt`. The browser countdown is display only.
-5. **Audio recordings are private.** Record only with the student's consent. Store files only in Cloudflare R2 (never MongoDB or a public URL), serve them through short-lived signed links after an ownership check, and delete them with the session or account. Never send a plan's `expectedPoints` to the browser.
-6. **Stay in scope.** If a task needs something outside the proposal or the plan, stop and ask.
-7. **Use Context7 MCP for up-to-date documentation.** Before writing code that uses a library, framework, SDK, or service API, fetch current docs with Context7 (`resolve-library-id`, then `query-docs`, one topic per query). Never guess model names, options, limits, or prices; resolve **(verify)** items in the plan from the docs. If Context7 is unavailable, use the official docs and say so.
-8. **Delegate long-running work to a background sub-agent and keep working.** Hand off long, self-contained parts (wide searches, full test runs, doc research, many similar files) with a complete prompt. The main session continues the other parts of the request, then checks and integrates the sub-agent's result when it reports back. Don't delegate small tasks, don't let both edit the same files, and don't treat the result as verified before checking it.
-9. **Use a database transaction when one operation writes more than one document.** Writes that must succeed or fail together (for example ending a session and adding the usage, saving a Stripe event and updating the subscription, deleting an account's data) go inside `mongoose.connection.transaction()`. A single-document write is already atomic, so don't wrap it. Never call an external service (AI, Stripe, R2, email) inside a transaction. Transactions need a MongoDB replica set: Atlas is one, and the local Docker MongoDB must run as a single-node replica set.
+Rules 1–6 were removed from this file. The numbers 7–9 are kept because code comments cite them ("CLAUDE.md rule 9").
+
+1. **Use Context7 MCP for up-to-date documentation.** Before writing code that uses a library, framework, SDK, or service API, fetch current docs with Context7 (`resolve-library-id`, then `query-docs`, one topic per query). Never guess model names, options, limits, or prices; resolve **(verify)** items in the plan from the docs. If Context7 is unavailable, use the official docs and say so.
+2. **Delegate long-running work to a background sub-agent and keep working.** Hand off long, self-contained parts (wide searches, full test runs, doc research, many similar files) with a complete prompt. The main session continues the other parts of the request, then checks and integrates the sub-agent's result when it reports back. Don't delegate small tasks, don't let both edit the same files, and don't treat the result as verified before checking it.
+3. **Use a database transaction when one operation writes more than one document.** Writes that must succeed or fail together (for example ending a session and adding the usage, saving a Stripe event and updating the subscription, deleting an account's data) go inside `mongoose.connection.transaction()`. A single-document write is already atomic, so don't wrap it. Never call an external service (AI, Stripe, R2, email) inside a transaction. Transactions need a MongoDB replica set: Atlas is one, and the local Docker MongoDB must run as a single-node replica set.
+
+## Skills
+
+Project skills live in `.claude/skills/`. Use them when their description matches the task.
+
+- **`next-best-practices`**: use before writing or changing any Next.js code (file conventions, Server/Client Component boundaries, async `params` and `searchParams`, data fetching, route handlers, metadata, error handling). It works together with the "This is NOT the Next.js you know" note at the end of this file.
+- **`data-list`**: every list or table page follows it (service, `Pagination<T>`, `components/table/`).
 
 ## Folder layout
 
@@ -72,6 +75,7 @@ src/
     voice/        # VoiceProvider types and provider folders
     storage.ts    # Cloudflare R2: signed upload and playback URLs, delete
   models/         # Mongoose models
+  types/          # global types, no imports needed (see "Types")
   services/       # business logic (materials, planning, sessions, evaluation, usage)
 tests/            # Vitest; fixtures in tests/fixtures/
 e2e/              # Playwright
@@ -261,15 +265,53 @@ export async function startSession(userId: string, sessionId: string) {
 
 ---
 
-## Models, AI, and UI
+## Models and AI
 
 - Models: one file per model, `timestamps: true`, indexes in the schema. Return plain DTOs; never return `passwordHash`.
 - AI: make every text AI call through `getLlm()` (`src/lib/ai/llm.ts`) and every voice call through `getVoiceProvider()`; never import a provider SDK elsewhere. Voice providers: `gemini`, `openai`. Text providers: `claude`, `openai`, `gemini`, `openrouter`, chosen in `.env`; prompts live in `src/lib/ai/prompts/`; calculate `overallScore` in code. Tests use fake AI and voice providers, never real ones.
-- UI: Server Components by default, `"use client"` only for interactivity; every async view has loading, empty, and error states.
 
-## Style
+## Types
 
-TypeScript `strict`, no unexplained `any`. Named exports, kebab-case file names, PascalCase components, `@/` imports. Comments explain _why_.
+Shared types are **global**: declare them once in `src/types/` and use them anywhere without an import (same approach as the know-desk project). The folder is already part of `tsconfig.json` (`**/*.ts`), so nothing needs registering.
+
+```
+src/types/
+  index.d.ts          # app-wide types: AppShared, Appearance, small shared shapes
+  pagination.d.ts     # Pagination<T>, TableCommon (used by every list, see the data-list skill)
+  next-auth.d.ts      # library augmentation (this one needs imports, so it is a module file)
+  models/             # one file per collection: the DTO the API sends to the browser
+    material.d.ts     #   interface MaterialDto, MaterialKind
+    session.d.ts      #   interface SessionDto, SessionStatus
+    user.d.ts
+  pages/              # types used by one page only (props, view modes, form state)
+    history.d.ts
+```
+
+Rules:
+
+- No top-level `import` or `export` in `src/types/*.d.ts`, or the types stop being global. For a library type, write `import("zod").infer<...>` inline.
+- `models/` types are DTOs (never the Mongoose document): named `XxxDto`, `id: string`, ISO date strings, extend `TableCommon`.
+- Global names must be unique and must not clash with DOM types (`Event`, `File`); the `Dto` suffix avoids it.
+- Input types stay next to their Zod schema (`z.infer`) and are imported normally.
+- Never copy a type into a component: add it in `src/types/`. Move an old `export type XxxDto` there when you touch it.
+
+```ts
+// src/types/models/material.d.ts  (no import, no export)
+type MaterialKind = "text" | "pdf" | "docx";
+
+interface MaterialDto extends TableCommon {
+  title: string;
+  kind: MaterialKind;
+  sectionCount: number;
+}
+```
+
+```tsx
+// src/app/(app)/materials/materials-table.tsx  (uses the types with no import)
+export function MaterialsTable({ materials }: { materials: Pagination<MaterialDto> }) {
+  return materials.data.map((m) => <p key={m.id}>{m.title}</p>);
+}
+```
 
 ## Testing
 
