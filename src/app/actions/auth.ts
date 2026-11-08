@@ -4,6 +4,7 @@ import { AuthError } from "next-auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/lib/auth";
+import { homeFor, routeAccess } from "@/lib/route-access";
 import { ApiError, toFieldErrors } from "@/lib/errors";
 import { loginSchema, registerSchema } from "@/lib/validation/auth";
 import {
@@ -14,6 +15,7 @@ import {
   registerLimit,
 } from "@/services/rate-limit/rate-limit";
 import { registerUser } from "@/services/auth/register-user";
+import { getRoleByEmail } from "@/services/users/get-role-by-email";
 
 // `values` hands the typed (non-secret) fields back, because React clears an uncontrolled form after
 // every action and a typo in the password should not wipe the email. Passwords are never sent back.
@@ -24,9 +26,23 @@ export type FormState = {
 };
 
 // Only same-site paths: a login link must not be able to send people to another website.
-function safeRedirect(value: FormDataEntryValue | null): string {
+function safeRedirect(value: FormDataEntryValue | null): string | null {
   const path = typeof value === "string" ? value : "";
-  return path.startsWith("/") && !path.startsWith("//") ? path : "/dashboard";
+  return path.startsWith("/") && !path.startsWith("//") ? path : null;
+}
+
+// Where to land after logging in: the page the person was going to if their role may open it,
+// otherwise the home page of their role (the owner's is the admin dashboard). Sending them straight there
+// matters: a redirect made later by the proxy would leave the wrong address in the browser.
+async function landingPage(
+  email: string,
+  callbackUrl: FormDataEntryValue | null,
+): Promise<string> {
+  const role = await getRoleByEmail(email);
+  const wanted = safeRedirect(callbackUrl);
+  return wanted && !routeAccess(wanted.split("?")[0], role)
+    ? wanted
+    : homeFor(role);
 }
 
 export async function loginAction(
@@ -62,7 +78,7 @@ export async function loginAction(
   if (new URL(url, "http://localhost").searchParams.has("error"))
     return { error: "Wrong email or password", values };
 
-  redirect(safeRedirect(formData.get("callbackUrl")));
+  redirect(await landingPage(parsed.data.email, formData.get("callbackUrl")));
 }
 
 export async function registerAction(

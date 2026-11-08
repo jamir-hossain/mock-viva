@@ -8,8 +8,11 @@ export async function getPageUser(): Promise<AuthUser> {
   try {
     return await requireUser();
   } catch (err) {
-    if (err instanceof ApiError && (err.status === 401 || err.status === 403))
-      redirect("/login");
+    // Not /login: the proxy sends anyone who still has a login cookie away from /login, so an account
+    // that was deleted or disabled would bounce between the two. /logout clears the cookie first.
+    if (err instanceof ApiError && err.status === 401) redirect("/logout");
+    if (err instanceof ApiError && err.status === 403)
+      redirect("/logout?reason=disabled");
     throw err;
   }
 }
@@ -18,6 +21,6 @@ export async function getPageUser(): Promise<AuthUser> {
 // database, because a role can change while a login is still valid.
 export async function getPageAdmin(): Promise<AuthUser> {
   const user = await getPageUser();
-  if (user.role !== "admin") redirect("/dashboard");
+  if (user.role !== "owner") redirect("/dashboard");
   return user;
 }

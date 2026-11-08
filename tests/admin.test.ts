@@ -56,7 +56,7 @@ const userDoc = (over = {}) => ({
 
 beforeEach(() => {
   vi.resetAllMocks();
-  m.requireAdmin.mockResolvedValue({ id: ADMIN, role: "admin" });
+  m.requireAdmin.mockResolvedValue({ id: ADMIN, role: "owner" });
 });
 
 describe("toAdminUserDto", () => {
@@ -119,17 +119,32 @@ describe("updateUser", () => {
     expect(out.allowance).toBe(120);
   });
 
-  it("400 when an admin disables themselves or removes their own role", async () => {
+  it("400 when an owner disables themselves or gives up their own owner role", async () => {
     await expect(
       realUpdateUser(ADMIN, ADMIN, { isDisabled: true }),
     ).rejects.toMatchObject({ status: 400 });
-    await expect(
-      realUpdateUser(ADMIN, ADMIN, { role: "student" }),
-    ).rejects.toMatchObject({ status: 400 });
+    for (const role of ["student", "examiner"] as const) {
+      await expect(
+        realUpdateUser(ADMIN, ADMIN, { role }),
+      ).rejects.toMatchObject({ status: 400 });
+    }
     expect(m.User.findByIdAndUpdate).not.toHaveBeenCalled();
   });
 
-  it("an admin may change their own allowance", async () => {
+  it("an owner may change another user's role to any of the three roles", async () => {
+    m.User.findByIdAndUpdate.mockReturnValue({
+      select: () => Promise.resolve(userDoc({ role: "examiner" })),
+    });
+    const out = await realUpdateUser(ADMIN, OTHER, { role: "examiner" });
+    expect(m.User.findByIdAndUpdate).toHaveBeenCalledWith(
+      OTHER,
+      { $set: { role: "examiner" } },
+      { returnDocument: "after" },
+    );
+    expect(out.role).toBe("examiner");
+  });
+
+  it("an owner may change their own allowance", async () => {
     m.User.findByIdAndUpdate.mockReturnValue({
       select: () => Promise.resolve(userDoc()),
     });

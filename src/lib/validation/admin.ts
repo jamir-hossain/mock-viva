@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ROLES } from "@/lib/constants";
+import { registerSchema } from "./auth";
 import { objectIdSchema } from "./shared";
 
 export const listAdminUsersQuerySchema = z.object({
@@ -32,3 +33,8 @@ export const adminUsageQuerySchema = z
     path: ["from"],
   });
 export type AdminUsageQuery = z.infer<typeof adminUsageQuerySchema>;
+
+// The same rules as signing up (name, email, a password of at least 8 characters). The role is not an
+// input: this always creates an examiner.
+export const createExaminerSchema = registerSchema;
+export type CreateExaminerInput = z.infer<typeof createExaminerSchema>;

@@ -1,5 +1,9 @@
 // Single source of truth for enum values, shared by Mongoose models and Zod schemas.
-export const ROLES = ["student", "admin"] as const;
+// student: the default for everyone who registers. examiner: created only by an owner from the admin
+// dashboard (examiner features and their own plan come later; for now they use the student app).
+// owner: runs the platform and uses the admin dashboard.
+export const ROLES = ["student", "examiner", "owner"] as const;
+export type Role = (typeof ROLES)[number];
 export const LANGUAGES = ["en", "bn"] as const;
 export const MODES = ["viva", "interview"] as const;
 export const DURATIONS_SEC = [300, 600, 1200] as const;

@@ -1,4 +1,5 @@
 import type { NextAuthConfig } from "next-auth";
+import type { Role } from "@/lib/constants";
 
 // Edge-safe part of the config (no database imports), shared with proxy.ts.
 export const authConfig = {
@@ -16,8 +17,7 @@ export const authConfig = {
     },
     session({ session, token }) {
       session.user.id = token.id as string;
-      session.user.role =
-        (token.role as "student" | "admin" | undefined) ?? "student";
+      session.user.role = (token.role as Role | undefined) ?? "student";
       return session;
     },
   },

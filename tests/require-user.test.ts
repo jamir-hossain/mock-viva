@@ -57,7 +57,7 @@ describe("requireUser / requireAdmin", () => {
       status: 403,
       code: "FORBIDDEN",
     });
-    User.findById.mockReturnValue(dbUser({ role: "admin" }));
-    await expect(requireAdmin()).resolves.toEqual({ id: "u1", role: "admin" });
+    User.findById.mockReturnValue(dbUser({ role: "owner" }));
+    await expect(requireAdmin()).resolves.toEqual({ id: "u1", role: "owner" });
   });
 });

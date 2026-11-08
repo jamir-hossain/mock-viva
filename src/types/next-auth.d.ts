@@ -1,17 +1,18 @@
 import type { DefaultSession } from "next-auth";
+import type { Role } from "@/lib/constants";
 
 declare module "next-auth" {
   interface User {
-    role?: "student" | "admin";
+    role?: Role;
   }
   interface Session {
-    user: { id: string; role: "student" | "admin" } & DefaultSession["user"];
+    user: { id: string; role: Role } & DefaultSession["user"];
   }
 }
 
 declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
-    role?: "student" | "admin";
+    role?: Role;
   }
 }

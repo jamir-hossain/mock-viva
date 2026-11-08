@@ -22,7 +22,7 @@ export async function deleteAccount(
   input: DeleteMeInput,
 ): Promise<void> {
   await connectDb();
-  const user = await User.findById(userId).select("passwordHash");
+  const user = await User.findById(userId).select("passwordHash role");
   if (!user) throw new ApiError(404, "NOT_FOUND", "User not found");
 
   // A stolen browser session alone must not be enough to erase an account.
@@ -30,6 +30,22 @@ export async function deleteAccount(
     throw new ApiError(400, "VALIDATION_ERROR", "Incorrect password", {
       password: "Incorrect password",
     });
+  }
+
+  // Someone has to be left to run the platform and use the admin dashboard.
+  if (user.role === "owner") {
+    const otherOwners = await User.countDocuments({
+      role: "owner",
+      _id: { $ne: userId },
+      isDisabled: false,
+    });
+    if (otherOwners === 0) {
+      throw new ApiError(
+        409,
+        "INVALID_STATUS",
+        "You are the only owner. Make another owner first, then delete this account.",
+      );
+    }
   }
 
   const busy = await Session.exists({

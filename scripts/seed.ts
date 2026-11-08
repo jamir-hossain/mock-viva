@@ -2,6 +2,7 @@
 // Usage: pnpm db:seed  (reads .env.local; passwords come from SEED_* variables)
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
+import type { Role } from "@/lib/constants";
 import { connectDb } from "@/lib/db";
 import { User } from "@/models/user";
 
@@ -9,7 +10,7 @@ async function seedUser(
   name: string,
   email: string,
   password: string | undefined,
-  role: "admin" | "student",
+  role: Role,
 ) {
   if (!password) throw new Error(`Password for ${email} is not set`);
   if (await User.exists({ email })) {
@@ -28,10 +29,10 @@ async function seedUser(
 async function main() {
   await connectDb();
   await seedUser(
-    "Admin",
+    "Owner",
     process.env.SEED_ADMIN_EMAIL ?? "admin@mocktalk.local",
     process.env.SEED_ADMIN_PASSWORD,
-    "admin",
+    "owner",
   );
   await seedUser(
     "Test Student",

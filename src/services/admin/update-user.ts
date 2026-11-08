@@ -12,7 +12,8 @@ export async function updateUser(
   // Otherwise the last admin could lock everyone out of the admin pages.
   if (
     adminId === userId &&
-    (input.isDisabled === true || input.role === "student")
+    (input.isDisabled === true ||
+      (input.role !== undefined && input.role !== "owner"))
   ) {
     throw new ApiError(
       400,

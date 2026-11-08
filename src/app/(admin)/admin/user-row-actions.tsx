@@ -5,13 +5,20 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
+import { ROLES, type Role } from "@/lib/constants";
+
+const ROLE_LABEL: Record<Role, string> = {
+  student: "Student",
+  examiner: "Examiner",
+  owner: "Owner",
+};
 
 type Props = {
   id: string;
   name: string;
   allowance: number;
   isDisabled: boolean;
-  role: "student" | "admin";
+  role: Role;
   // Your own row: the server refuses to disable yourself or drop your own admin role, so the
   // buttons are not offered.
   isSelf: boolean;
@@ -100,23 +107,35 @@ export function UserRowActions({
             >
               {isDisabled ? "Enable" : "Disable"}
             </Button>
-            <Button
-              variant="secondary"
-              className="px-3 py-1"
+            <label className="sr-only" htmlFor={`role-${id}`}>
+              Role of {name}
+            </label>
+            <select
+              id={`role-${id}`}
+              value={role}
               disabled={pending}
-              onClick={() => {
-                const next = role === "admin" ? "student" : "admin";
+              onChange={(e) => {
+                const next = e.target.value as Role;
+                if (next === role) return;
                 if (
                   !window.confirm(
-                    `Make ${name} a${next === "admin" ? "n admin" : " student"}?`,
+                    `Change the role of ${name} from ${ROLE_LABEL[role]} to ${ROLE_LABEL[next]}?`,
                   )
-                )
+                ) {
+                  // Put the selector back: the page still shows the old role.
+                  e.target.value = role;
                   return;
+                }
                 void update({ role: next });
               }}
+              className="rounded-md border border-foreground/20 bg-background px-2 py-1 text-sm"
             >
-              {role === "admin" ? "Make student" : "Make admin"}
-            </Button>
+              {ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {ROLE_LABEL[r]}
+                </option>
+              ))}
+            </select>
           </>
         )}
       </div>

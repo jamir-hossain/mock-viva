@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => {
   const model = () => ({ deleteMany: vi.fn(), find: vi.fn(), exists: vi.fn() });
   return {
-    User: { findById: vi.fn(), deleteOne: vi.fn() },
+    User: { findById: vi.fn(), deleteOne: vi.fn(), countDocuments: vi.fn() },
     Session: model(),
     Material: model(),
     Plan: model(),
@@ -112,6 +112,34 @@ describe("deleteAccount", () => {
     });
     expect(m.withTransaction).not.toHaveBeenCalled();
     expect(m.deleteRecordingFiles).not.toHaveBeenCalled();
+  });
+
+  it("409 for the only owner, and deletes nothing", async () => {
+    m.User.findById.mockReturnValue({
+      select: () => Promise.resolve({ passwordHash: "hash", role: "owner" }),
+    });
+    m.User.countDocuments.mockResolvedValue(0);
+    await expect(deleteAccount("u1", { password: "pw" })).rejects.toMatchObject(
+      {
+        status: 409,
+        code: "INVALID_STATUS",
+      },
+    );
+    expect(m.User.countDocuments).toHaveBeenCalledWith({
+      role: "owner",
+      _id: { $ne: "u1" },
+      isDisabled: false,
+    });
+    expect(m.withTransaction).not.toHaveBeenCalled();
+  });
+
+  it("an owner may delete their account when another active owner exists", async () => {
+    m.User.findById.mockReturnValue({
+      select: () => Promise.resolve({ passwordHash: "hash", role: "owner" }),
+    });
+    m.User.countDocuments.mockResolvedValue(1);
+    await deleteAccount("u1", { password: "pw" });
+    expect(m.User.deleteOne).toHaveBeenCalled();
   });
 
   it("409 while a call or evaluation is in progress", async () => {

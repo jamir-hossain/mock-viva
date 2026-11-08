@@ -21,11 +21,13 @@ describe("getPageUser", () => {
     expect(await getPageUser()).toEqual({ id: "u1", role: "student" });
   });
 
-  it("sends a logged-out or disabled visitor to the login page", async () => {
+  it("sends an invalid session through /logout, not straight to /login, so the proxy cannot bounce it back", async () => {
     requireUser.mockRejectedValue(new ApiError(401, "UNAUTHENTICATED", "x"));
-    await expect(getPageUser()).rejects.toThrow("NEXT_REDIRECT:/login");
+    await expect(getPageUser()).rejects.toThrow("NEXT_REDIRECT:/logout");
     requireUser.mockRejectedValue(new ApiError(403, "ACCOUNT_DISABLED", "x"));
-    await expect(getPageUser()).rejects.toThrow("NEXT_REDIRECT:/login");
+    await expect(getPageUser()).rejects.toThrow(
+      "NEXT_REDIRECT:/logout?reason=disabled",
+    );
   });
 
   it("does not hide other errors", async () => {
@@ -36,8 +38,8 @@ describe("getPageUser", () => {
 
 describe("getPageAdmin", () => {
   it("returns an admin", async () => {
-    requireUser.mockResolvedValue({ id: "a1", role: "admin" });
-    expect(await getPageAdmin()).toEqual({ id: "a1", role: "admin" });
+    requireUser.mockResolvedValue({ id: "a1", role: "owner" });
+    expect(await getPageAdmin()).toEqual({ id: "a1", role: "owner" });
   });
 
   it("sends a student to the dashboard", async () => {
@@ -45,8 +47,13 @@ describe("getPageAdmin", () => {
     await expect(getPageAdmin()).rejects.toThrow("NEXT_REDIRECT:/dashboard");
   });
 
-  it("sends a logged-out visitor to the login page", async () => {
+  it("sends an examiner to the dashboard too", async () => {
+    requireUser.mockResolvedValue({ id: "x1", role: "examiner" });
+    await expect(getPageAdmin()).rejects.toThrow("NEXT_REDIRECT:/dashboard");
+  });
+
+  it("sends an invalid session through /logout", async () => {
     requireUser.mockRejectedValue(new ApiError(401, "UNAUTHENTICATED", "x"));
-    await expect(getPageAdmin()).rejects.toThrow("NEXT_REDIRECT:/login");
+    await expect(getPageAdmin()).rejects.toThrow("NEXT_REDIRECT:/logout");
   });
 });

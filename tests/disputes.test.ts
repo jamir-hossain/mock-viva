@@ -49,7 +49,7 @@ const input = { questionId: "q1", comment: "I covered both points" };
 beforeEach(() => {
   vi.resetAllMocks();
   m.requireUser.mockResolvedValue({ id: ME, role: "student" });
-  m.requireAdmin.mockResolvedValue({ id: "a1", role: "admin" });
+  m.requireAdmin.mockResolvedValue({ id: "a1", role: "owner" });
 });
 
 describe("createDispute", () => {

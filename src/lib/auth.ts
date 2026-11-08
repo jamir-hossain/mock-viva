@@ -1,5 +1,6 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import type { Role } from "@/lib/constants";
 import { ApiError } from "@/lib/errors";
 import { connectDb } from "@/lib/db";
 import { loginSchema } from "@/lib/validation/auth";
@@ -22,7 +23,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
 });
 
-export type AuthUser = { id: string; role: "student" | "admin" };
+export type AuthUser = { id: string; role: Role };
 
 // The JWT can outlive a disabled account or a role change, so the database is the source of truth.
 export async function requireUser(): Promise<AuthUser> {
@@ -41,7 +42,8 @@ export async function requireUser(): Promise<AuthUser> {
 
 export async function requireAdmin(): Promise<AuthUser> {
   const user = await requireUser();
-  if (user.role !== "admin")
+  // The admin dashboard belongs to the owner role.
+  if (user.role !== "owner")
     throw new ApiError(403, "FORBIDDEN", "Admins only");
   return user;
 }

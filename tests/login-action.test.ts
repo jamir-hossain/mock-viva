@@ -29,6 +29,8 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-forwarded-for": "1.2.3.4" }),
 }));
 vi.mock("next-auth", () => ({ AuthError: FakeAuthError }));
+const getRoleByEmail = vi.hoisted(() => vi.fn());
+vi.mock("@/services/users/get-role-by-email", () => ({ getRoleByEmail }));
 const registerUser = vi.hoisted(() => vi.fn());
 vi.mock("@/services/auth/register-user", () => ({ registerUser }));
 
@@ -48,6 +50,8 @@ beforeEach(() => {
   redirect.mockClear();
   rl.consume.mockReset();
   rl.isLimited.mockReset();
+  getRoleByEmail.mockReset();
+  getRoleByEmail.mockResolvedValue("student");
 });
 
 describe("rate limits", () => {
@@ -139,6 +143,43 @@ describe("loginAction", () => {
         "NEXT_REDIRECT:/dashboard",
       );
     }
+  });
+});
+
+describe("where each role lands after logging in", () => {
+  const ok = () => signIn.mockResolvedValue("http://localhost:3000/x");
+
+  it("students and examiners go to the dashboard, the owner to the admin dashboard", async () => {
+    ok();
+    for (const [role, to] of [
+      ["student", "/dashboard"],
+      ["examiner", "/dashboard"],
+      ["owner", "/admin"],
+    ] as const) {
+      getRoleByEmail.mockResolvedValue(role);
+      await expect(login()).rejects.toThrow(`NEXT_REDIRECT:${to}`);
+    }
+    expect(getRoleByEmail).toHaveBeenCalledWith("a@b.co");
+  });
+
+  it("returns to the page the person was going to when their role may open it", async () => {
+    ok();
+    getRoleByEmail.mockResolvedValue("owner");
+    await expect(login({ callbackUrl: "/admin/users?q=ann" })).rejects.toThrow(
+      "NEXT_REDIRECT:/admin/users?q=ann",
+    );
+  });
+
+  it("ignores a page the role may not open, so nobody lands on a redirect", async () => {
+    ok();
+    getRoleByEmail.mockResolvedValue("owner");
+    await expect(login({ callbackUrl: "/materials" })).rejects.toThrow(
+      "NEXT_REDIRECT:/admin",
+    );
+    getRoleByEmail.mockResolvedValue("student");
+    await expect(login({ callbackUrl: "/admin/users" })).rejects.toThrow(
+      "NEXT_REDIRECT:/dashboard",
+    );
   });
 });
 
