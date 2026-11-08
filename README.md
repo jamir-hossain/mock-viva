@@ -1,6 +1,78 @@
-# MockTalk Development Plan
+# MockTalk
 
-MockTalk is a web app where a student uploads study material, starts a timed live voice call with an AI examiner, and gets a scored report afterwards. This is the team's plan for building it during the 14-week semester; the detailed plan files are in [docs/dev-plan/](docs/dev-plan/). The project proposal ([../../ProjectProposal.md](docs/ProjectProposal.md)) says *what* we promised; these files say *how* we build it.
+MockTalk is a web app where a student uploads study material (PDF, DOCX or pasted text), has a timed live voice call (5, 10 or 20 minutes) with an AI examiner in English or Bangla, and gets a scored report afterwards. It has two modes, **viva** and **interview**.
+
+This repository holds the app and its plan. The project proposal ([docs/ProjectProposal.md](docs/ProjectProposal.md)) says *what* we promised; the files in [docs/dev-plan/](docs/dev-plan/) say *how* it is built; [docs/TRACK.md](docs/TRACK.md) shows what is done and what has been checked for real.
+
+## Run it on your machine
+
+You need Docker with the Compose plugin, and (for the live call and scoring) an AI key. Everything else runs in the containers: MongoDB as a single-node replica set, and the Next.js dev server on port 3000.
+
+```bash
+# 1. Settings (the file is git-ignored; never commit it)
+cp .env.example .env.local
+openssl rand -base64 32          # paste the result after AUTH_SECRET= in .env.local
+# also fill in: VOICE_PROVIDER, VOICE_API_KEY, VOICE_MODEL, LLM_PROVIDER, LLM_API_KEY, LLM_MODEL
+# and, for the demo accounts: SEED_ADMIN_PASSWORD, SEED_STUDENT_PASSWORD
+
+# 2. Start the app and the database (the first run downloads images and takes a few minutes)
+docker compose up --build
+
+# 3. In a second terminal, once, to create the indexes and two accounts
+docker compose exec app pnpm db:indexes
+docker compose exec app pnpm db:seed
+```
+
+Open <http://localhost:3000>. The seed creates `admin@mocktalk.local` and `student@mocktalk.local` with the `SEED_*` passwords from `.env.local` (change the emails with `SEED_ADMIN_EMAIL` and `SEED_STUDENT_EMAIL`). You can also sign up as a new student on the site.
+
+| What | Where to look |
+|---|---|
+| Docker commands, resetting the database, troubleshooting | [.context/docker-guide.md](.context/docker-guide.md) |
+| Every environment variable | [.env.example](.env.example), with a comment on each |
+| Choosing and testing the AI providers (Gemini, OpenAI, Claude, OpenRouter) | [docs/dev-plan/04-voice-and-ai.md](docs/dev-plan/04-voice-and-ai.md) |
+| Saving call recordings (optional; needs a **private** Cloudflare R2 bucket) | [.context/r2-guide.md](.context/r2-guide.md) |
+| Running the demo, accounts, checklist, backup plan | [docs/DEMO.md](docs/DEMO.md) |
+| Things that are not finished or not verified | [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md) |
+| Calling the API by hand | [docs/postman/](docs/postman/) (Postman collection and environment) |
+
+### Which keys do I need?
+
+- **Nothing** to browse the app, add materials, read pages and use the admin pages.
+- **A text AI key** (`LLM_*`) to make question plans and score calls.
+- **A voice AI key** (`VOICE_*`) for the live call. Gemini Live is the default; OpenAI Realtime is also built.
+- **R2 credentials** only if students should be able to save call recordings.
+
+### Everyday commands
+
+Run them inside the container with `docker compose exec app pnpm <command>`, or on the host after `pnpm install`.
+
+```bash
+pnpm lint         # ESLint
+pnpm typecheck    # tsc --noEmit
+pnpm test         # Vitest: unit and API tests, with fake AI and voice providers
+pnpm format       # Prettier
+pnpm e2e          # Playwright browser tests (the app and database must be running)
+pnpm e2e:ai       # the real-AI call test: costs a few cents, needs real keys
+pnpm ai:plan <file>   # try the question-plan prompt on a real model
+pnpm ai:eval <json>   # try the evaluation prompt on a transcript
+```
+
+### What is inside
+
+```
+src/app/          pages and API route handlers (thin)
+src/components/   UI components
+src/lib/          database, auth, errors, Zod schemas, AI and voice providers, storage
+src/services/     the business logic: materials, sessions, evaluation, usage, admin, progress
+src/models/       Mongoose models
+tests/            Vitest;  e2e/  Playwright;  scripts/  database and prompt scripts
+```
+
+Next.js (App Router) and TypeScript, Tailwind CSS, MongoDB with Mongoose, Auth.js, Zod, Cloudflare R2. The browser talks to the voice provider directly with a short-lived token; the server owns time, usage, scoring and every secret. See [01-architecture.md](docs/dev-plan/01-architecture.md).
+
+---
+
+# The development plan
 
 ## Files in this plan
 

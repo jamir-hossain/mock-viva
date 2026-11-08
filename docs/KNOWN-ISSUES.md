@@ -1,0 +1,35 @@
+# MockTalk: known issues and limits
+
+Written 2026-11-08. This list is honest about what is **not finished** and what has **not been verified for real**. For the full checklist see [TRACK.md](TRACK.md). "Verified" below means it was run for real (a real browser, database or provider), not only by unit tests with fake providers.
+
+## Not verified yet (the code exists and is unit-tested)
+
+| Area | State |
+|---|---|
+| **The live call with a real microphone** | Verified with a fake microphone in a real Chromium against real Gemini (the whole flow, including the report). **Not** run by a person speaking: echo, headphones versus speakers, noise, accents and how the interruption feels are untested |
+| **Long calls** | A full 5-minute call (the one-minute notice and the automatic end at zero) and a 20-minute call were never run. Whether one Gemini Live connection can last 20 minutes is unknown |
+| **OpenAI voice and text, and Claude** | Written from the docs and unit-tested with fakes. No key was available. OpenRouter text is verified with a real key |
+| **Bangla speech** | Question plans in Bangla work (text). Spoken Bangla and its captions were not tested by Bangla speakers |
+| **Recording against a private R2 bucket** | The storage code ran against a real R2 bucket, but that bucket (`screen-studio`) is **public**. A private bucket is needed before real use; the recording flow in a browser was verified only against a local stand-in |
+| **Real cost of calls** | The admin page can add up tokens and minutes; the real price of 10 calls has not been measured |
+| **Weak-topic review effect** | The topic scores and the prompt change are tested, but nobody has compared real plans before and after |
+| **Postman** | The collection was written but never imported and run |
+
+## Limits and decisions
+
+- **A dropped call is not resumed.** If the connection is lost, the call ends as `disconnected`, the saved turns are scored, and the student starts a new session. Reconnect and session resumption were left out ("if needed" in the plan) until the long-call test shows they are.
+- **Evaluation runs inside the app server**, not in a job queue. If the server restarts during scoring, the session shows *Retry report* after a few minutes; nothing is lost.
+- **Speaking metrics are approximate.** The pace and pauses are worked out from when transcript pieces arrived. Gemini sends audio faster than real time, so its timings are estimates (the long-pause count assumes the examiner speaks at about 2.5 words a second). The metrics never change the score.
+- **One score per question is the AI's judgment.** Students can flag a score; an administrator reviews the list, but nothing re-scores automatically.
+- **The PDF report** is produced by the browser's print window, not by a server route, so Bangla text is drawn correctly. It needs a browser with a print dialog.
+- **No Content-Security-Policy header.** The call page connects from the browser to the voice provider and to R2, and a wrong policy would break the call. The other security headers are set.
+- **Rate limits** on sign-up use the address in `X-Forwarded-For`. Without a trusted proxy in front, that header is set by the client, so the limit is only a brake on casual abuse.
+- **Auth.js is a beta** (`next-auth@5.0.0-beta`). It is pinned; confirm that the team accepts that.
+- **Next.js keeps the page you leave in memory (hidden) for a while.** Values typed into a form can stay in the page after you navigate away until it is reloaded. The delete-account form clears its password first; other forms keep nothing secret.
+- **Usage credits** are the monthly minute allowance only. Buying more minutes, plans and payments belong to the future billing phase (see [07-subscriptions-and-billing.md](dev-plan/07-subscriptions-and-billing.md)) and are not built.
+- **Material extraction** reads PDF and DOCX text only. Scanned PDFs are refused with a message (no OCR); paste the text instead. Files are limited to 4 MB, 300 PDF pages, and a safe expanded size for DOCX.
+- **Dev-mode log noise:** the Docker app runs `next dev`; a production build (`pnpm build && pnpm start`, which also needs `AUTH_TRUST_HOST=true`) is available but is not what the Docker setup runs.
+
+## What was checked for real
+
+A real MongoDB replica set for every multi-document write; real Gemini for plans, calls and scoring; real OpenRouter for plans and scoring; real R2 for the storage code; a real Chromium on the Docker app for the pages (desktop and phone width, with an automatic accessibility scan); a production build checked for secrets in the browser bundle. Details and dates are in the verification log at the top of [TRACK.md](TRACK.md).

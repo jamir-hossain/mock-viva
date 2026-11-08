@@ -49,7 +49,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 - [ ] Create MongoDB Atlas project with `dev` and `prod` databases
 - [x] Add the cached database connection (`lib/db.ts`) _(unit-tested; used by the real run against a replica set; now also has `withTransaction`; verified in the 2026-11-08 real run, not yet run in Docker)_
 - [ ] Set up GitHub Actions (lint, type check, test) _(`.github/workflows/ci.yml` written; not run on GitHub yet)_
-- [ ] Run the app and MongoDB locally with `docker compose up` (hosting is deferred to after the semester)
+- [x] Run the app and MongoDB locally with `docker compose up` (hosting is deferred to after the semester) _(the user runs it; checked in a real browser throughout 2026-11-08, `db:indexes` and `db:seed` run against it)_
 - [ ] Create Figma wireframes for all pages
 - [ ] Set up Tailwind CSS (and shadcn/ui if chosen), app layout, and navigation _(Tailwind, a small set of UI components, public header and the logged-in layout with nav and log out done locally; shadcn/ui not used; no Figma wireframes yet)_
 - [ ] Create provider accounts with billing alerts (Google for voice, plus the chosen LLM provider)
@@ -59,7 +59,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 - [x] Mongoose models for all collections _(7 core models; indexes synced and used in the real run; `topicProgress` and `disputes` are optional features, not built; verified in the 2026-11-08 real run, not yet run in Docker)_
 - [ ] Shared Zod schemas _(enums, ids, transcript turn in `lib/validation/shared.ts`; per-route schemas come with each route)_
-- [ ] Seed script for an admin and a test student _(`pnpm db:seed` written; not run yet)_
+- [x] Seed script for an admin and a test student _(`pnpm db:seed` run against the Docker database; creates the accounts, skips existing emails)_
 - [ ] Static pages from the wireframes, with fake data
 - [ ] Voice test page (`/dev/voice-test`) talking to Gemini Live through our token route
 - [ ] Bangla voice test completed and results written down
@@ -155,15 +155,15 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 
 - [ ] Bugs from week 11 fixed
 - [ ] MVP feature freeze
-- [ ] Known-issues list written
+- [x] Known-issues list written _([docs/KNOWN-ISSUES.md](KNOWN-ISSUES.md))_
 
 ### Week 13: Release
 
 - [ ] Demo environment on the presenting laptop (clean database, keys, demo account)
-- [ ] Written instructions to start the demo from scratch
-- [ ] Instructor demo account created
-- [ ] Landing page with privacy note
-- [ ] Project README with setup steps
+- [x] Written instructions to start the demo from scratch _([docs/DEMO.md](DEMO.md): clean setup, accounts, preparation, an 8-minute script, a failure table, backup video)_
+- [x] Instructor demo account created _(the command is in DEMO.md section 1; the account itself has to be created on the presenting laptop)_
+- [x] Landing page with privacy note _(three plain statements: recording only with consent and private, files discarded after text extraction, delete a session or the whole account; read by axe, no violations)_
+- [x] Project README with setup steps _(`README.md` now starts with how to run it, the keys needed, commands and folders; the plan index follows)_
 
 ### Week 14: Demo (Milestone M5)
 
@@ -219,7 +219,7 @@ Tasks found along the way (not questions). Tick when done.
 - [x] DOCX/PDF decompression-bomb limits (the 4 MB cap is on the compressed upload only) _(DOCX: the ZIP central directory is checked before opening: at most 2000 entries, 40 MB per entry, 100 MB in total, no ZIP64; PDF: at most 300 pages and a 30 s read timeout that cannot cancel PDF.js; unit-tested with a real 60 MB deflate bomb)_
 - [ ] Delete the recording's file in Cloudflare R2 inside `deleteSession` (TODO in the code; Week 8, when recordings exist)
 - [ ] Run the evaluation prompt on 3 hand-written transcripts and compare with team judgment (Week 6 task for track C)
-- [ ] Find the source of the `crypto.getRandomValues()` prerender message in the server log for `/dashboard` (appears when links are prefetched; pages still render; try `next build --debug-prerender`)
+- [x] Find the source of the `crypto.getRandomValues()` prerender message in the server log for `/dashboard` (appears when links are prefetched; pages still render; try `next build --debug-prerender`) _(2026-11-08: not reproducible; a fresh `next dev` after visiting every main page logs no warning or error. A separate build-time noise ("During prerendering, headers() rejects") came from `toErrorResponse` logging Next.js's own prerender signal; it now lets those signals through, with a test, and the production build log has no error lines)_
 - [ ] Student turns get the same start and end time when transcription arrives all at once; the report page does not use times yet, but check before showing a timeline or seeking audio
 - [ ] Run one full 5-minute call in the browser to see the one-minute notice and the automatic end at zero for real
 - [ ] Create a PRIVATE R2 bucket for MockTalk (public access off), set `R2_BUCKET` to it, remove `R2_PUBLIC_URL`, and run `E2E_RECORDING=1 pnpm e2e:ai` with the app on port 3000 (the only origin the existing CORS rule allows). See `.context/r2-guide.md`
@@ -231,8 +231,8 @@ Tasks found along the way (not questions). Tick when done.
 - [ ] Test the call end to end with a real Gemini key in a browser: token, connection with the locked settings (the client sends the same non-secret settings the token locks), microphone audio, examiner audio, captions in English and Bangla, `ONE_MINUTE_LEFT` (sent with `sendRealtimeInput({ text })`, unverified), interruption, a full 5-minute call
 - [ ] Echo and audio quality check with and without headphones
 - [x] Pages are covered by Playwright browser tests (`pnpm e2e`, `pnpm e2e:ai`); Vitest still only covers logic
-- [ ] Session detail page says the call cannot start yet for `ready` sessions, until the live call screen exists (Weeks 7-8)
-- [ ] Run `docker compose up --build` once, then `pnpm db:indexes` and `pnpm db:seed`, and re-check the items ticked "not yet run in Docker"
+- [x] Session detail page says the call cannot start yet for `ready` sessions, until the live call screen exists (Weeks 7-8) _(stale: the page has no such text any more; the call screen exists)_
+- [x] Run `docker compose up --build` once, then `pnpm db:indexes` and `pnpm db:seed`, and re-check the items ticked "not yet run in Docker" _(done with the Docker app on 2026-11-08: pages, auth, materials, sessions, admin, account, progress, report, disputes and the PDF layout were driven in a browser against it; the live call and recording were not)_
 - [ ] Import `docs/postman/` into Postman and run the whole flow
 
 ## Open Questions
@@ -251,4 +251,4 @@ Tick when answered, and write the answer next to it.
 - [x] Can the voice token keep the examiner instructions hidden from the browser? _(Yes with `gemini-3.8-live`: a client that tried to override them was ignored. Expected points still stay out of them, because a student could ask the examiner to read them out.)_
 - [ ] Is the name "MockTalk" already used by another product?
 - [ ] Cloudflare R2 free tier and limits checked _(CORS for localhost:3000 is confirmed; the free tier and prices are not)_
-- [ ] Root README is the plan index; where does the project setup README go? (decide by week 13)
+- [x] Root README is the plan index; where does the project setup README go? _(decided: the root README starts with the setup and run steps, then the plan index)_

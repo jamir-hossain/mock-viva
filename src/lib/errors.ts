@@ -37,8 +37,22 @@ export function toFieldErrors(err: z.ZodError): Record<string, string> {
   return fields;
 }
 
+// Next.js stops a prerender (and handles redirects and not-found) by throwing special errors that carry
+// a `digest`. A route handler's catch must let them through: answering them as a 500 would hide the
+// signal from Next.js and log a scary "Error: During prerendering..." line at build time.
+function isNextSignal(err: unknown): boolean {
+  const digest = (err as { digest?: unknown } | null)?.digest;
+  return (
+    typeof digest === "string" &&
+    (digest === "HANGING_PROMISE_REJECTION" ||
+      digest === "DYNAMIC_SERVER_USAGE" ||
+      digest.startsWith("NEXT_"))
+  );
+}
+
 // Error format from docs/dev-plan/03-api-spec.md.
 export function toErrorResponse(err: unknown): Response {
+  if (isNextSignal(err)) throw err;
   if (err instanceof z.ZodError) {
     const fields = toFieldErrors(err);
     const message = Object.values(fields)[0] ?? "Invalid input";

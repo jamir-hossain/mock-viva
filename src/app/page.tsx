@@ -20,10 +20,28 @@ export default function Home() {
             Log in
           </ButtonLink>
         </div>
-        <p className="mt-10 max-w-prose text-sm text-foreground/60">
-          Privacy: audio is recorded only if you choose to save it, and it is
-          never shared. You can delete a session or your account at any time.
-        </p>
+        <section
+          aria-labelledby="privacy-heading"
+          className="mt-10 max-w-prose"
+        >
+          <h2 id="privacy-heading" className="text-sm font-medium">
+            Your privacy
+          </h2>
+          <ul className="mt-2 ml-4 list-disc space-y-1 text-sm text-foreground/70">
+            <li>
+              Audio is recorded only if you tick the box before the call. It is
+              stored privately and only you can play it.
+            </li>
+            <li>
+              Your uploaded files are read for their text and then discarded.
+              Your transcripts and reports are private to your account.
+            </li>
+            <li>
+              You can delete a session, or your whole account with everything in
+              it, at any time.
+            </li>
+          </ul>
+        </section>
       </main>
     </>
   );
