@@ -20,6 +20,10 @@ const m = vi.hoisted(() => ({
   assertMinutesFor: vi.fn(),
   cleanupSessions: vi.fn(),
   scheduleEvaluation: vi.fn(),
+  getReviewTopics: vi.fn(),
+}));
+vi.mock("@/services/progress/get-review-topics", () => ({
+  getReviewTopics: m.getReviewTopics,
 }));
 vi.mock("@/models/session", () => ({ Session: m.Session }));
 vi.mock("@/models/material", () => ({ Material: m.Material }));
@@ -109,8 +113,30 @@ beforeEach(() => {
   m.Session.updateOne.mockResolvedValue({ modifiedCount: 1 });
   m.generateJson.mockResolvedValue(planOut);
   m.cleanupSessions.mockResolvedValue([]);
+  m.getReviewTopics.mockResolvedValue([]);
   m.Recording.find.mockReturnValue({
     select: () => ({ lean: async () => [] }),
+  });
+});
+
+describe("createSession and weak topics", () => {
+  it("asks for the weak topics of the chosen materials and puts them in the plan prompt", async () => {
+    m.getReviewTopics.mockResolvedValue([
+      { topic: "ACID", rollingScore: 3, lastPracticedAt: new Date() },
+    ]);
+    await createSession(ME, input);
+    expect(m.getReviewTopics).toHaveBeenCalledWith(ME, input.materialIds);
+    const prompt = m.generateJson.mock.calls[0][0].prompt as string;
+    expect(prompt).toContain("<review_topics>ACID</review_topics>");
+  });
+
+  it("still creates the session when the topic lookup fails", async () => {
+    m.getReviewTopics.mockRejectedValue(new Error("db hiccup"));
+    const out = await createSession(ME, input);
+    expect(out.status).toBe("ready");
+    expect(m.generateJson.mock.calls[0][0].prompt).not.toContain(
+      "review_topics",
+    );
   });
 });
 

@@ -5,6 +5,7 @@ export const NAV_LINKS = [
   { href: "/materials", label: "Materials" },
   { href: "/sessions/new", label: "New session" },
   { href: "/history", label: "History" },
+  { href: "/progress", label: "Progress" },
 ];
 
 export function NavList({ pathname }: { pathname: string }) {

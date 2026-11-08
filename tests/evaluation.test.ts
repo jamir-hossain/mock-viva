@@ -13,6 +13,10 @@ vi.mock("@/models/plan", () => ({ Plan: m.Plan }));
 vi.mock("@/models/turn", () => ({ Turn: m.Turn }));
 vi.mock("@/models/material", () => ({ Material: m.Material }));
 vi.mock("@/models/report", () => ({ Report: m.Report }));
+const updateTopicProgress = vi.hoisted(() => vi.fn());
+vi.mock("@/services/progress/update-topic-progress", () => ({
+  updateTopicProgress,
+}));
 vi.mock("@/lib/db", () => ({
   connectDb: vi.fn(),
   withTransaction: async (fn: (s: unknown) => Promise<void>) =>
@@ -205,6 +209,32 @@ describe("evaluateSession", () => {
       { _id: session._id, status: "evaluating" },
       { status: "completed" },
       { session: { tx: true } },
+    );
+  });
+
+  it("adds the topic scores inside the same transaction as the report", async () => {
+    await evaluateSession(SID);
+    expect(updateTopicProgress).toHaveBeenCalledTimes(1);
+    const [args, tx] = updateTopicProgress.mock.calls[0];
+    expect(tx).toEqual({ tx: true });
+    expect(args.userId).toBe(session.userId);
+    expect(args.questions.map((q: { id: string }) => q.id)).toEqual([
+      "q1",
+      "q2",
+    ]);
+    // The normalized results are used: the unasked q2 stays unasked.
+    expect(
+      args.results.find((r: { questionId: string }) => r.questionId === "q2"),
+    ).toMatchObject({ asked: false });
+  });
+
+  it("saves nothing if the topic update fails (the transaction aborts)", async () => {
+    updateTopicProgress.mockRejectedValue(new Error("progress write failed"));
+    await evaluateSession(SID);
+    // The error aborts the transaction, so the session is marked failed instead of completed.
+    expect(m.Session.updateOne).toHaveBeenLastCalledWith(
+      { _id: SID, status: "evaluating" },
+      { status: "failed", errorMessage: "Evaluation failed" },
     );
   });
 

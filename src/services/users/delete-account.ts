@@ -9,6 +9,7 @@ import { Recording } from "@/models/recording";
 import { Report } from "@/models/report";
 import { Session } from "@/models/session";
 import { Turn } from "@/models/turn";
+import { TopicProgress } from "@/models/topic-progress";
 import { User } from "@/models/user";
 import { verifyPassword } from "@/services/auth/password";
 import { deleteRecordingFiles } from "@/services/recordings/delete-recording-files";
@@ -58,6 +59,7 @@ export async function deleteAccount(
     await Report.deleteMany({ userId }, { session: tx });
     await Recording.deleteMany({ userId }, { session: tx });
     await Session.deleteMany({ userId }, { session: tx });
+    await TopicProgress.deleteMany({ userId }, { session: tx });
     await Material.deleteMany({ userId }, { session: tx });
     await User.deleteOne({ _id: userId }, { session: tx });
   });

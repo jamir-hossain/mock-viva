@@ -9,6 +9,7 @@ const m = vi.hoisted(() => {
     Plan: model(),
     Report: model(),
     Dispute: model(),
+    TopicProgress: model(),
     Turn: model(),
     Recording: model(),
     verifyPassword: vi.fn(),
@@ -24,6 +25,7 @@ vi.mock("@/models/material", () => ({ Material: m.Material }));
 vi.mock("@/models/plan", () => ({ Plan: m.Plan }));
 vi.mock("@/models/report", () => ({ Report: m.Report }));
 vi.mock("@/models/dispute", () => ({ Dispute: m.Dispute }));
+vi.mock("@/models/topic-progress", () => ({ TopicProgress: m.TopicProgress }));
 vi.mock("@/models/turn", () => ({ Turn: m.Turn }));
 vi.mock("@/models/recording", () => ({ Recording: m.Recording }));
 vi.mock("@/services/auth/password", () => ({

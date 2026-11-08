@@ -202,8 +202,8 @@ Tick when the feature is complete end to end.
 
 - [x] 01: Speaking Metrics _(pace, fillers, long pauses from transcript timing, with tips on the report; unit-tested; timing from Gemini is approximate, see known issues)_
 - [ ] 02: Examiner Personas
-- [ ] 03: Progress Charts
-- [ ] 04: Weak-Topic Review
+- [x] 03: Progress Charts _(`/progress`: score per session, speaking pace, topic bars; plain bars with table fallbacks; unit-tested, not yet seen in a browser)_
+- [x] 04: Weak-Topic Review _(topic scores saved with each report (last 3 sessions averaged); the weakest topics are added to the next plan for the same materials; real MongoDB check of the atomic update, parallel evaluations and the delete cascade; the effect on real plans has not been seen with a real model)_
 - [x] 05: Score Dispute Button _(student flags a question with a comment; admin list and review in `/admin`; deleted with the session and the account; unit-tested, not yet seen in a browser)_
 - [ ] 06: Downloadable PDF Report
 - [ ] 07: Usage Credits (beyond the MVP minute limit)

@@ -8,7 +8,14 @@ const Material = vi.hoisted(() => ({
   deleteOne: vi.fn(),
 }));
 vi.mock("@/models/material", () => ({ Material }));
-vi.mock("@/lib/db", () => ({ connectDb: vi.fn() }));
+const TopicProgress = vi.hoisted(() => ({ deleteMany: vi.fn() }));
+vi.mock("@/models/topic-progress", () => ({ TopicProgress }));
+// Runs the transaction callback directly; an error thrown inside it aborts, as in MongoDB.
+vi.mock("@/lib/db", () => ({
+  connectDb: vi.fn(),
+  withTransaction: async (fn: (s: unknown) => Promise<void>) =>
+    fn({ tx: true }),
+}));
 const consumeRateLimit = vi.hoisted(() => vi.fn());
 vi.mock("@/services/rate-limit/rate-limit", async (importOriginal) => ({
   ...(await importOriginal<
@@ -146,7 +153,12 @@ describe("ownership in the query", () => {
     });
     Material.deleteOne.mockResolvedValue({ deletedCount: 0 });
     await expect(deleteMaterial(ME, ID)).rejects.toMatchObject({ status: 404 });
-    expect(Material.deleteOne).toHaveBeenCalledWith({ _id: ID, userId: ME });
+    expect(Material.deleteOne).toHaveBeenCalledWith(
+      { _id: ID, userId: ME },
+      { session: { tx: true } },
+    );
+    // Nothing else is deleted for a material that is not yours.
+    expect(TopicProgress.deleteMany).not.toHaveBeenCalled();
   });
 });
 
@@ -178,6 +190,11 @@ describe("getMaterial / updateMaterial / deleteMaterial", () => {
   it("deletes the owner's material", async () => {
     Material.deleteOne.mockResolvedValue({ deletedCount: 1 });
     await expect(deleteMaterial(ME, ID)).resolves.toBeUndefined();
+    // The material's topic scores go in the same transaction.
+    expect(TopicProgress.deleteMany).toHaveBeenCalledWith(
+      { userId: ME, materialId: ID },
+      { session: { tx: true } },
+    );
   });
 });
 

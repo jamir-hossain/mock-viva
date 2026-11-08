@@ -8,6 +8,7 @@ import type { CreateSessionInput } from "@/lib/validation/sessions";
 import { Material } from "@/models/material";
 import { Plan } from "@/models/plan";
 import { Session } from "@/models/session";
+import { getReviewTopics } from "@/services/progress/get-review-topics";
 import { assertMinutesFor } from "@/services/usage/assert-minutes-for";
 
 const MAX_SESSIONS_PER_HOUR = 10;
@@ -32,11 +33,18 @@ export async function createSession(userId: string, input: CreateSessionInput) {
     status: "planning",
   });
 
+  // Weak or long unpracticed topics from earlier sessions on these materials. A failure here must not
+  // block the session: the plan is just made without the extra priority.
+  const reviewTopics = await getReviewTopics(userId, input.materialIds)
+    .then((rows) => rows.map((r) => r.topic))
+    .catch(() => []);
+
   // The AI call is slow and external, so it stays outside any transaction.
   const plan = await generatePlanOrFail(
     session._id.toString(),
     input,
     materials,
+    reviewTopics,
   );
 
   // Plan and status change together, or a "ready" session could exist without a plan.
@@ -103,6 +111,7 @@ async function generatePlanOrFail(
   sessionId: string,
   input: CreateSessionInput,
   materials: Awaited<ReturnType<typeof loadOwnedMaterials>>,
+  reviewTopics: string[],
 ) {
   try {
     const llm = getLlm();
@@ -111,6 +120,7 @@ async function generatePlanOrFail(
       language: input.language,
       durationSec: input.durationSec,
       persona: personaFor(input.persona).phrase,
+      reviewTopics,
       materials: materials.map((m) => ({
         title: m.title,
         kind: m.kind,

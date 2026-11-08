@@ -11,6 +11,7 @@ import { Plan } from "@/models/plan";
 import { Report } from "@/models/report";
 import { Session } from "@/models/session";
 import { Turn } from "@/models/turn";
+import { updateTopicProgress } from "@/services/progress/update-topic-progress";
 import { calculateOverallScore } from "./calculate-score";
 
 type PlanQuestion = {
@@ -74,6 +75,16 @@ export async function evaluateSession(sessionId: string): Promise<void> {
       // For example the cleanup already marked it failed: save nothing.
       if (done.modifiedCount !== 1)
         throw new Error("Session is no longer evaluating");
+      // Topic scores for the weak-topic review and the progress charts.
+      await updateTopicProgress(
+        {
+          userId: session.userId,
+          materialIds: session.materialIds,
+          questions,
+          results: questionResults,
+        },
+        tx,
+      );
     });
   } catch (err) {
     // Log the reason on the server only; the transcript and material are never logged.

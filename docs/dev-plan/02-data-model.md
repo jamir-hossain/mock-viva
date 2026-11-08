@@ -161,8 +161,11 @@ One per session, only when `recordingConsent` is true. The audio file itself is 
 | `userId` | ObjectId | **Unique index** `{ userId, materialId, topic }` |
 | `materialId` | ObjectId | |
 | `topic` | string | |
-| `rollingScore` | number | Average of the last 3 scores |
+| `recentScores` | number[] | The last 3 scores of this topic (0 to 10), one per session |
+| `rollingScore` | number | Average of `recentScores` |
 | `lastPracticedAt` | Date | |
+
+Updated in the evaluation transaction (an aggregation-pipeline upsert keeps the window atomic). Deleted with the material and with the account; kept when a single session is deleted, because it is the student's own progress. The weakest topics (rolling score under 6, or not practiced for 14 days; at most 3) are added to the next plan prompt for the same materials.
 
 ## disputes (optional feature)
 
