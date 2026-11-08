@@ -1,8 +1,11 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import type { Metadata } from "next";
+import { StatusBadge } from "@/components/status-badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, EmptyState, PageSkeleton } from "@/components/ui/feedback";
 import { getPageUser } from "@/lib/page-auth";
+import { LANGUAGE_LABEL, MODE_LABEL, minutes } from "@/lib/session-labels";
 import { listSessions } from "@/services/sessions/list-sessions";
 import { getMe } from "@/services/users/get-me";
 
@@ -38,9 +41,12 @@ async function DashboardContent() {
             Resets on {me.periodEndsAt.toLocaleDateString("en-GB")}
           </p>
         </div>
-        <ButtonLink href="/materials/new" variant="secondary">
-          Add study material
-        </ButtonLink>
+        <div className="flex gap-3">
+          <ButtonLink href="/sessions/new">New session</ButtonLink>
+          <ButtonLink href="/materials/new" variant="secondary">
+            Add material
+          </ButtonLink>
+        </div>
       </Card>
 
       <section aria-labelledby="recent-heading">
@@ -54,20 +60,25 @@ async function DashboardContent() {
         ) : (
           <ul className="divide-y divide-foreground/10 rounded-lg border border-foreground/15">
             {recent.items.map((s) => (
-              <li
-                key={s.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
-              >
-                <span className="font-medium capitalize">
-                  {s.mode} · {s.language === "bn" ? "Bangla" : "English"} ·{" "}
-                  {s.durationSec / 60} min
-                </span>
-                <span className="text-foreground/70">
-                  {s.status}
-                  {s.overallScore !== null
-                    ? ` · ${s.overallScore}/100`
-                    : ""} · {s.createdAt.toLocaleDateString("en-GB")}
-                </span>
+              <li key={s.id}>
+                <Link
+                  href={`/sessions/${s.id}`}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm hover:bg-foreground/5"
+                >
+                  <span className="font-medium">
+                    {MODE_LABEL[s.mode]} · {LANGUAGE_LABEL[s.language]} ·{" "}
+                    {minutes(s.durationSec)}
+                  </span>
+                  <span className="flex items-center gap-3 text-foreground/70">
+                    {s.overallScore !== null ? (
+                      <span className="font-medium text-foreground">
+                        {s.overallScore}/100
+                      </span>
+                    ) : null}
+                    <StatusBadge status={s.status} />
+                    <span>{s.createdAt.toLocaleDateString("en-GB")}</span>
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>

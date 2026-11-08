@@ -3,6 +3,8 @@ import Link from "next/link";
 export const NAV_LINKS = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/materials", label: "Materials" },
+  { href: "/sessions/new", label: "New session" },
+  { href: "/history", label: "History" },
 ];
 
 export function NavList({ pathname }: { pathname: string }) {

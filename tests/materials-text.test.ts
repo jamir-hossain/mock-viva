@@ -54,6 +54,27 @@ describe("splitIntoSections", () => {
     expect(sections.map((s) => s.heading)).toEqual(["One", "Two"]);
   });
 
+  it("finds numbered headings in PDF-style text that has no blank lines", () => {
+    const pdfText = [
+      "1. Database Normalization",
+      "Normalization organizes tables to reduce redundancy.",
+      "It is done through normal forms such as 1NF and 3NF.",
+      "2. Transactions",
+      "A transaction is a unit of work that follows ACID.",
+    ].join("\n");
+    expect(splitIntoSections(pdfText).map((s) => s.heading)).toEqual([
+      "1. Database Normalization",
+      "2. Transactions",
+    ]);
+  });
+
+  it("does not make a heading out of a numbered line in the middle of a sentence", () => {
+    const text =
+      "Intro text here\n2. not after a sentence end\nmore text without ending\n1. Real Title\nBody.";
+    // "2. not..." follows a line with no sentence ending, so it stays body text.
+    expect(splitIntoSections(text)).toHaveLength(1);
+  });
+
   it("does not treat a sentence as a heading", () => {
     const sections = splitIntoSections(
       "1. Intro\n\nbody\n\nThis is a long sentence that ends.\n\nmore",

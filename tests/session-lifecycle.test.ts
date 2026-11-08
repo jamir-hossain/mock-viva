@@ -371,7 +371,7 @@ describe("cleanupSessions", () => {
     expect(calls[2][0]).toEqual({
       userId: ME,
       status: "evaluating",
-      endedAt: { $lt: new Date(T0.getTime() - 5 * 60_000) },
+      updatedAt: { $lt: new Date(T0.getTime() - 5 * 60_000) },
     });
     expect(calls[2][1]).toMatchObject({ status: "failed" });
   });

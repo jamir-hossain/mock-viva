@@ -14,14 +14,25 @@ const isTitleLike = (line: string) =>
   line.length <= 80 &&
   !/[.,;:!?]$/.test(line.replace(NUMBER_PREFIX, ""));
 
+const SENTENCE_END = /[.!?:]$/;
+
+// `prevBlank`: the line is at the start or after a blank line. `afterSentence`: the previous line ended
+// like a sentence. PDF text has no blank lines between paragraphs, so a numbered title that follows the
+// end of a sentence counts too.
 const looksLikeHeading = (
   line: string,
   prevBlank: boolean,
+  afterSentence: boolean,
   nextBlankOrEnd: boolean,
 ) => {
   if (MARKDOWN_HEADING.test(line)) return true;
-  if (!isTitleLike(line) || !prevBlank) return false;
-  if (NUMBERED_HEADING.test(line) || NAMED_HEADING.test(line)) return true;
+  if (!isTitleLike(line)) return false;
+  if (
+    (NUMBERED_HEADING.test(line) || NAMED_HEADING.test(line)) &&
+    (prevBlank || afterSentence)
+  )
+    return true;
+  if (!prevBlank) return false;
   // Short ALL-CAPS line with letters, standing on its own.
   return (
     nextBlankOrEnd &&
@@ -49,7 +60,8 @@ export function splitIntoSections(text: string): Section[] {
     const line = raw.trim();
     const prevBlank = i === 0 || !lines[i - 1].trim();
     const nextBlank = i === lines.length - 1 || !lines[i + 1].trim();
-    if (!looksLikeHeading(line, prevBlank, nextBlank)) {
+    const afterSentence = i > 0 && SENTENCE_END.test(lines[i - 1].trim());
+    if (!looksLikeHeading(line, prevBlank, afterSentence, nextBlank)) {
       buffer.push(raw);
       return;
     }

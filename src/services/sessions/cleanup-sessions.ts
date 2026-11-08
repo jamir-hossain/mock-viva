@@ -43,7 +43,9 @@ export async function cleanupSessions(
     {
       userId,
       status: "evaluating",
-      endedAt: { $lt: new Date(now.getTime() - EVALUATION_TIMEOUT_MS) },
+      // updatedAt, not endedAt: a call ended by this cleanup has an endedAt far in the past,
+      // but its evaluation only starts now.
+      updatedAt: { $lt: new Date(now.getTime() - EVALUATION_TIMEOUT_MS) },
     },
     { status: "failed", errorMessage: "Evaluation timed out" },
   );
