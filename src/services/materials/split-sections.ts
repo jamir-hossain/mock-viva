@@ -16,6 +16,52 @@ const isTitleLike = (line: string) =>
 
 const SENTENCE_END = /[.!?:]$/;
 
+// Words that may stay lower case inside a Title Case heading ("About the Role", "Terms and Conditions").
+const SMALL_WORDS = new Set([
+  "and",
+  "or",
+  "of",
+  "in",
+  "on",
+  "to",
+  "the",
+  "a",
+  "an",
+  "for",
+  "with",
+  "vs",
+  "at",
+  "by",
+  "from",
+]);
+const BULLET = /^[-*•–]\s/;
+
+// "Work Experience", "About the Role": one to eight words, each starting with a capital or a digit
+// (or a small connecting word), and no punctuation inside. A sentence or a contact line does not pass.
+function isTitleCase(text: string): boolean {
+  const words = text.split(/\s+/);
+  if (words.length === 0 || words.length > 8) return false;
+  if (!/^[\p{Lu}\d]/u.test(words[0])) return false;
+  return words.every(
+    (w) =>
+      SMALL_WORDS.has(w.toLowerCase()) || /^[\p{Lu}\d][\p{L}\d'’-]*$/u.test(w),
+  );
+}
+
+// A short "Requirements:" line that introduces a list or a paragraph.
+const isColonHeading = (line: string) =>
+  line.length <= 40 && line.endsWith(":") && isTitleCase(line.slice(0, -1));
+
+// A plain Title Case line that stands alone and is followed by real text (a paragraph or a list), as
+// headings look in pasted notes, DOCX files and CVs. Needs a blank line before it, so a line inside a
+// paragraph is never taken, and body-like text after it, so a list of short names is not either.
+const isPlainTitle = (line: string, nextLine: string) =>
+  line.length <= 60 &&
+  !BULLET.test(line) &&
+  !/[.,;:!?|@]/.test(line) &&
+  isTitleCase(line) &&
+  (nextLine.length >= 25 || BULLET.test(nextLine));
+
 // `prevBlank`: the line is at the start or after a blank line. `afterSentence`: the previous line ended
 // like a sentence. PDF text has no blank lines between paragraphs, so a numbered title that follows the
 // end of a sentence counts too.
@@ -24,8 +70,11 @@ const looksLikeHeading = (
   prevBlank: boolean,
   afterSentence: boolean,
   nextBlankOrEnd: boolean,
+  nextLine: string,
 ) => {
   if (MARKDOWN_HEADING.test(line)) return true;
+  // "Requirements:" ends with a colon, which isTitleLike rejects, so it is checked before that.
+  if (prevBlank && nextLine && isColonHeading(line)) return true;
   if (!isTitleLike(line)) return false;
   if (
     (NUMBERED_HEADING.test(line) || NAMED_HEADING.test(line)) &&
@@ -33,6 +82,7 @@ const looksLikeHeading = (
   )
     return true;
   if (!prevBlank) return false;
+  if (isPlainTitle(line, nextLine)) return true;
   // Short ALL-CAPS line with letters, standing on its own.
   return (
     nextBlankOrEnd &&
@@ -61,7 +111,15 @@ export function splitIntoSections(text: string): Section[] {
     const prevBlank = i === 0 || !lines[i - 1].trim();
     const nextBlank = i === lines.length - 1 || !lines[i + 1].trim();
     const afterSentence = i > 0 && SENTENCE_END.test(lines[i - 1].trim());
-    if (!looksLikeHeading(line, prevBlank, afterSentence, nextBlank)) {
+    // The next line with text, skipping blank lines: a heading may or may not have one after it.
+    const nextLine =
+      lines
+        .slice(i + 1)
+        .find((l) => l.trim())
+        ?.trim() ?? "";
+    if (
+      !looksLikeHeading(line, prevBlank, afterSentence, nextBlank, nextLine)
+    ) {
       buffer.push(raw);
       return;
     }

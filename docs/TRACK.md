@@ -53,7 +53,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 - [ ] Create Figma wireframes for all pages
 - [ ] Set up Tailwind CSS (and shadcn/ui if chosen), app layout, and navigation _(Tailwind, a small set of UI components, public header and the logged-in layout with nav and log out done locally; shadcn/ui not used; no Figma wireframes yet)_
 - [ ] Create provider accounts with billing alerts (Google for voice, plus the chosen LLM provider)
-- [ ] Collect 3–4 real study materials as test fixtures
+- [ ] Collect 3–4 real study materials as test fixtures _(four realistic ones were written by hand in `tests/fixtures/materials/`; real files from classmates are still wanted)_
 
 ### Week 02: Voice spike and design (Milestone M1)
 
@@ -79,7 +79,7 @@ MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merge
 ### Week 04: Materials
 
 - [x] Material upload API (PDF, DOCX, pasted text) with size and type limits _(verified in the real run: paste, real PDF and DOCX through PDF.js in Next, scanned/fake/oversized errors; verified in the 2026-11-08 real run, not yet run in Docker)_
-- [ ] Text extraction, cleaning, and section splitting _(`unpdf` + `mammoth`; real run found and fixed missed PDF headings; still only tested on small samples, tune on real study material)_
+- [x] Text extraction, cleaning, and section splitting _(2026-11-08: splitting tuned on realistic materials, see the follow-up; `unpdf` + `mammoth`; real run found and fixed missed PDF headings; still only tested on small samples, tune on real study material)_
 - [x] List, view, edit, and delete material APIs _(verified in the real run, including pagination and 404s; verified in the 2026-11-08 real run, not yet run in Docker)_
 - [x] Upload page, materials list, and material preview pages _(browser tests: paste text, upload a real PDF through the form, scanned PDF refused, edit, delete; verified in a real Chromium on 2026-11-08 with the real app and real Gemini; not yet run in Docker)_
 - [ ] Question plan prompt tuned for viva and interview, English and Bangla
@@ -215,7 +215,7 @@ Tick when the feature is complete end to end.
 Tasks found along the way (not questions). Tick when done.
 
 - [x] Add a rate limit to login and register (security checklist; also protects the AI cost) _(MongoDB fixed-window counter, `services/rate-limit`: login 10 attempts per 15 min per email (cleared on success, also enforced inside Auth.js so direct calls are covered), register 20 per hour per IP; atomic upsert, TTL index; real MongoDB check: 5 of 20 simultaneous attempts allowed; the IP comes from `X-Forwarded-For`, so it is only a brake behind a trusted proxy)_
-- [ ] Check section splitting on 3-4 real study materials and tune it (headings are heuristic)
+- [x] Check section splitting on 3-4 real study materials and tune it (headings are heuristic) _(2026-11-08: four realistic materials written for `tests/fixtures/materials/` (lecture notes, CV, job description, an essay with no headings). Before the change none of the first three was split at all; plain Title Case headings and colon headings ("Requirements:") are now recognised, with negative tests for contact lines, sentences, bullets, short lists and long lines. These fixtures were written by hand, not taken from a student's files, so a few real files from classmates are still worth trying)_
 - [x] DOCX/PDF decompression-bomb limits (the 4 MB cap is on the compressed upload only) _(DOCX: the ZIP central directory is checked before opening: at most 2000 entries, 40 MB per entry, 100 MB in total, no ZIP64; PDF: at most 300 pages and a 30 s read timeout that cannot cancel PDF.js; unit-tested with a real 60 MB deflate bomb)_
 - [ ] Delete the recording's file in Cloudflare R2 inside `deleteSession` (TODO in the code; Week 8, when recordings exist)
 - [ ] Run the evaluation prompt on 3 hand-written transcripts and compare with team judgment (Week 6 task for track C)

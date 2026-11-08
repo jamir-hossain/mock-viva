@@ -1,0 +1,21 @@
+Jamir Hossain
+Dhaka, Bangladesh | jamir@example.com | +880 1700 000000
+
+Summary
+Final-year computer science student with experience building web applications and a strong interest in backend engineering and databases.
+
+Education
+BSc in Computer Science and Engineering, Example University (2022 - 2026)
+CGPA 3.62 out of 4.00. Relevant courses: Database Systems, Operating Systems, Software Engineering.
+
+Experience
+Software Engineering Intern, Acme Ltd (Jun 2025 - Aug 2025)
+- Built REST APIs in Node.js and wrote integration tests that cut regressions found in review.
+- Moved a slow report query from 12 seconds to under 1 second by adding the right indexes.
+
+Projects
+Library Management System
+A web app for borrowing and returning books, built with Next.js and MongoDB. Students can search the catalogue and librarians can track overdue loans.
+
+Skills
+JavaScript, TypeScript, Node.js, MongoDB, SQL, Git, Docker

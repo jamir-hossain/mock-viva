@@ -1,0 +1,20 @@
+Junior Backend Developer
+
+About the Role
+We are a small team building a platform for online learning. You will work with senior engineers to design and build the services behind our web and mobile apps.
+
+Responsibilities:
+- Design, build and test REST APIs.
+- Write clear documentation and review teammates' code.
+- Investigate and fix production issues together with the team.
+
+Requirements:
+- Good knowledge of one backend language such as Node.js, Python or Java.
+- Experience with relational or document databases.
+- Understanding of version control and automated testing.
+
+Nice to Have
+Experience with Docker, cloud platforms or message queues is a plus, but not required.
+
+What We Offer
+A friendly team, flexible hours, a learning budget and a clear path to a mid-level role.

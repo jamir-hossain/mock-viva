@@ -1,0 +1,25 @@
+Operating Systems: Lecture 4
+
+Memory Management
+
+Memory management is the part of the operating system that keeps track of which parts of memory are in use and which are free. It allocates memory to processes when they need it and takes it back when they are done.
+
+Paging
+
+Paging divides physical memory into fixed-size blocks called frames and logical memory into blocks of the same size called pages. The page table maps each page to a frame. Because pages and frames have the same size, there is no external fragmentation, but the last page of a process may be only partly used.
+
+Segmentation
+
+Segmentation divides a program into logical units such as code, data and stack. Each segment has a base and a limit. Unlike paging, segments have different sizes, so external fragmentation can happen.
+
+Virtual Memory
+
+Virtual memory lets a process run even if only part of it is in physical memory. Pages that are not needed are kept on disk and brought in on demand. This is called demand paging. A page fault happens when the process touches a page that is not in memory.
+
+Page Replacement Algorithms
+
+When memory is full and a page fault happens, the system must choose a page to remove. FIFO removes the oldest page. LRU removes the page that was used longest ago. Optimal removes the page that will not be used for the longest time, but it cannot be built because it needs to know the future.
+
+Summary
+
+Paging avoids external fragmentation, segmentation matches the structure of a program, and virtual memory lets programs be larger than physical memory.
