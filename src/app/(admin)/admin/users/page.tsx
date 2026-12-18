@@ -1,157 +1,175 @@
-import { Suspense } from "react";
-import Link from "next/link";
-import type { Metadata } from "next";
-import { EmptyState, PageSkeleton } from "@/components/ui/feedback";
-import { getPageAdmin } from "@/lib/page-auth";
-import { listAdminUsersQuerySchema } from "@/lib/validation/admin";
-import { listUsers } from "@/services/admin/list-users";
-import { UserRowActions } from "../user-row-actions";
-import { AddExaminerForm } from "./add-examiner-form";
+import { Suspense } from 'react';
+import type { Metadata } from 'next';
+import { Users } from 'lucide-react';
+import { PageHeader } from '@/components/page-header';
+import { TableEmptyRow } from '@/components/table/table-empty-row';
+import { TableFilter } from '@/components/table/table-filter';
+import { TableFooter } from '@/components/table/table-footer';
+import { TableHeader } from '@/components/table/table-header';
+import { UserAvatar } from '@/components/user-avatar';
+import { Card, CardContent } from '@/components/ui/card';
+import { EmptyState, PageSkeleton } from '@/components/ui/feedback';
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
+import { getPageAdmin } from '@/lib/page-auth';
+import { parseListParams, TABLE_PAGE_SIZES } from '@/lib/pagination';
+import {
+   listUsersPage,
+   USERS_FILTER_KEY,
+} from '@/services/admin/list-users-page';
+import { ActiveBadge, RoleBadge } from '../badges';
+import { UserRowActions } from '../user-row-actions';
+import { AddExaminerForm } from './add-examiner-form';
 
-export const metadata: Metadata = { title: "Users · MockTalk Admin" };
+export const metadata: Metadata = { title: 'Users · MockTalk Admin' };
 
-type SearchParams = Promise<{ q?: string; cursor?: string }>;
-
-const ROLE_LABEL = { student: "Student", examiner: "Examiner", owner: "Owner" };
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default function UsersPage({
-  searchParams,
+   searchParams,
 }: {
-  searchParams: SearchParams;
+   searchParams: SearchParams;
 }) {
-  return (
-    <>
-      <h1 className="mb-6 text-2xl font-semibold">Users</h1>
-      <Suspense fallback={<PageSkeleton />}>
-        <UsersContent searchParams={searchParams} />
-      </Suspense>
-    </>
-  );
+   return (
+      <>
+         <PageHeader
+            title="Users"
+            description="Students, examiners and owners."
+         />
+         <Suspense fallback={<PageSkeleton />}>
+            <UsersContent searchParams={searchParams} />
+         </Suspense>
+      </>
+   );
 }
 
 async function UsersContent({ searchParams }: { searchParams: SearchParams }) {
-  const admin = await getPageAdmin();
-  const raw = await searchParams;
-  // Each value is checked on its own, so one bad value (a stale cursor) does not drop the others.
-  const q = listAdminUsersQuerySchema.shape.q.safeParse(raw.q || undefined);
-  const cursor = listAdminUsersQuerySchema.shape.cursor.safeParse(
-    raw.cursor || undefined,
-  );
-  const query = {
-    q: q.success ? q.data : undefined,
-    cursor: cursor.success ? cursor.data : undefined,
-  };
-  const users = await listUsers({ ...query, limit: 20 });
+   const admin = await getPageAdmin();
+   const params = parseListParams(await searchParams, USERS_FILTER_KEY);
+   const users = await listUsersPage(params, '/admin/users');
 
-  const href = (extra: Record<string, string>) => {
-    const params = new URLSearchParams();
-    if (query.q) params.set("q", query.q);
-    for (const [k, v] of Object.entries(extra)) params.set(k, v);
-    const text = params.toString();
-    return text ? `/admin/users?${text}` : "/admin/users";
-  };
+   const actions = (u: AdminUserRow) => (
+      <UserRowActions
+         id={u.id}
+         name={u.name}
+         allowance={u.allowance}
+         isDisabled={u.isDisabled}
+         role={u.role}
+         isSelf={u.id === admin.id}
+      />
+   );
 
-  return (
-    <div className="space-y-6">
-      <AddExaminerForm />
+   return (
+      <div className="space-y-4">
+         <AddExaminerForm />
 
-      <form
-        action="/admin/users"
-        method="get"
-        role="search"
-        className="flex gap-2"
-      >
-        <label htmlFor="user-search" className="sr-only">
-          Search users by name or email
-        </label>
-        <input
-          id="user-search"
-          name="q"
-          defaultValue={query.q ?? ""}
-          placeholder="Search name or email"
-          maxLength={100}
-          className="min-w-0 flex-1 rounded-md border border-foreground/20 bg-background px-3 py-2 text-sm sm:max-w-sm"
-        />
-        <button
-          type="submit"
-          className="rounded-md border border-foreground/20 px-4 py-2 text-sm font-medium hover:bg-foreground/5"
-        >
-          Search
-        </button>
-      </form>
+         <Card className="gap-0 py-0">
+            <TableFilter
+               data={users}
+               title="All users"
+               globalSearch
+               tablePageSizes={TABLE_PAGE_SIZES}
+               filterKey={USERS_FILTER_KEY}
+            />
 
-      {users.items.length === 0 ? (
-        <EmptyState title={query.q ? "No users match" : "No users yet"}>
-          {query.q ? (
-            <Link href="/admin/users" className="underline">
-              Clear the search
-            </Link>
-          ) : null}
-        </EmptyState>
-      ) : (
-        <div className="relative overflow-x-auto rounded-lg border border-foreground/15">
-          <table className="w-full min-w-[44rem] text-left text-sm">
-            <thead className="bg-foreground/5 text-xs uppercase text-foreground/60">
-              <tr>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  User
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Role
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Minutes used
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Manage
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-foreground/10">
-              {users.items.map((u) => (
-                <tr key={u.id} className="align-top">
-                  <td className="px-4 py-3">
-                    <p className="font-medium">{u.name}</p>
-                    <p className="break-all text-xs text-foreground/60">
-                      {u.email}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3">
-                    {ROLE_LABEL[u.role]}
-                    {u.isDisabled ? (
-                      <span className="ml-2 rounded-full bg-red-600/10 px-2 py-0.5 text-xs text-red-800 dark:text-red-300">
-                        Disabled
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3">
-                    {u.minutesUsed} / {u.allowance}
-                  </td>
-                  <td className="px-4 py-3">
-                    <UserRowActions
-                      id={u.id}
-                      name={u.name}
-                      allowance={u.allowance}
-                      isDisabled={u.isDisabled}
-                      role={u.role}
-                      isSelf={u.id === admin.id}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+            {/* Tablet and desktop: a table. */}
+            <CardContent className="hidden p-0 md:block">
+               <Table>
+                  <TableHeader
+                     columns={[
+                        { label: 'Avatar', className: 'w-20 px-6 py-3' },
+                        { label: 'Name', className: 'px-6 py-3' },
+                        { label: 'Email', className: 'px-6 py-3' },
+                        { label: 'Role', className: 'px-6 py-3' },
+                        { label: 'Status', className: 'px-6 py-3' },
+                        { label: 'Action', className: 'px-6 py-3 text-end' },
+                     ]}
+                  />
+                  <TableBody>
+                     {users.data.length === 0 && (
+                        <TableEmptyRow colSpan={6} icon={Users}>
+                           {params.search
+                              ? 'No users match your search.'
+                              : 'No users yet.'}
+                        </TableEmptyRow>
+                     )}
+                     {users.data.map((u) => (
+                        <TableRow key={u.id}>
+                           <TableCell className="px-6 py-4">
+                              <UserAvatar name={u.name} avatar={u.avatar} />
+                           </TableCell>
+                           <TableCell className="px-6 py-4 font-medium">
+                              {u.name}
+                           </TableCell>
+                           <TableCell className="px-6 py-4 break-all whitespace-normal text-muted-foreground">
+                              {u.email}
+                           </TableCell>
+                           <TableCell className="px-6 py-4">
+                              <RoleBadge role={u.role} />
+                           </TableCell>
+                           <TableCell className="px-6 py-4">
+                              <ActiveBadge isDisabled={u.isDisabled} />
+                           </TableCell>
+                           <TableCell className="px-6 py-4">
+                              {actions(u)}
+                           </TableCell>
+                        </TableRow>
+                     ))}
+                  </TableBody>
+               </Table>
+            </CardContent>
 
-      {users.nextCursor ? (
-        <Link
-          href={href({ cursor: users.nextCursor })}
-          className="inline-block text-sm underline"
-        >
-          More users
-        </Link>
-      ) : null}
-    </div>
-  );
+            {/* Phones: one card per user. */}
+            <div className="md:hidden">
+               {users.data.length === 0 ? (
+                  <div className="px-4 pb-4">
+                     <EmptyState
+                        title={
+                           params.search ? 'No users match' : 'No users yet'
+                        }
+                     />
+                  </div>
+               ) : (
+                  <ul className="divide-y border-t">
+                     {users.data.map((u) => (
+                        <li key={u.id} className="space-y-3 p-4">
+                           <div className="flex items-start justify-between gap-3">
+                              <div className="flex min-w-0 items-center gap-3">
+                                 <UserAvatar
+                                    name={u.name}
+                                    avatar={u.avatar}
+                                    className="size-10"
+                                 />
+                                 <div className="min-w-0">
+                                    <p className="truncate text-[15px] font-semibold">
+                                       {u.name}
+                                    </p>
+                                    <p className="truncate text-[13px] text-muted-foreground">
+                                       {u.email}
+                                    </p>
+                                 </div>
+                              </div>
+                              <ActiveBadge isDisabled={u.isDisabled} />
+                           </div>
+                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                              <RoleBadge role={u.role} />
+                              <span>
+                                 {u.minutesUsed} / {u.allowance} min this month
+                              </span>
+                           </div>
+                           {actions(u)}
+                        </li>
+                     ))}
+                  </ul>
+               )}
+            </div>
+
+            <TableFooter
+               paginationInfo={users}
+               paginationKey={USERS_FILTER_KEY}
+            />
+         </Card>
+      </div>
+   );
 }
+
+type AdminUserRow = Awaited<ReturnType<typeof listUsersPage>>['data'][number];
