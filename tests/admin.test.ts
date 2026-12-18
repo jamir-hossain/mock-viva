@@ -66,11 +66,19 @@ describe("toAdminUserDto", () => {
       id: OTHER,
       name: "Ann",
       email: "ann@x.com",
+      avatar: null,
       role: "student",
       isDisabled: false,
       minutesUsed: 2,
       allowance: 60,
     });
+  });
+
+  it("passes the avatar URL through when the user has one", () => {
+    const withPicture = userDoc({ avatar: "https://example.com/ann.png" });
+    expect(toAdminUserDto(withPicture as never, NOW).avatar).toBe(
+      "https://example.com/ann.png",
+    );
   });
 
   it("shows 0 minutes when the period has already rolled over", () => {
@@ -86,6 +94,7 @@ describe("listUsers", () => {
     c.sort = () => c;
     c.limit = () => c;
     c.lean = () => Promise.resolve(rows);
+
     return c;
   };
 
