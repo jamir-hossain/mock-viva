@@ -42,6 +42,7 @@ next-env.d.ts
 
 # env: keep the template
 !.env.example
+!.env.production.example
 
 /.context
 # playwright
@@ -53,3 +54,6 @@ next-env.d.ts
 
 # Playwright MCP output
 /.playwright-mcp
+
+# production Docker: database dumps
+/backups/

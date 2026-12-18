@@ -29,7 +29,11 @@ const modules = import.meta.glob<Record<string, unknown>>(
 );
 
 // Public on purpose: sign-up has no login yet, and Auth.js handles its own routes.
-const PUBLIC = new Set(["/api/auth/register", "/api/auth/[...nextauth]"]);
+const PUBLIC = new Set([
+  "/api/auth/register",
+  "/api/auth/[...nextauth]",
+  "/api/health",
+]);
 const METHODS = ["GET", "POST", "PATCH", "PUT", "DELETE"];
 
 const routes = Object.entries(modules)

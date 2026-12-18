@@ -1,0 +1,6 @@
+# HTTPS reverse proxy: Caddy gets and renews the certificate by itself (needs ports 80 and 443 open and
+# DNS for DOMAIN pointing at this server).
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

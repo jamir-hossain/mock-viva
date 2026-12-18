@@ -8,10 +8,10 @@ services:
       # Workaround added after running this on a recent Linux kernel: MongoDB crashes without it.
       - GLIBC_TUNABLES=glibc.pthread.rseq=1
     # A single-node replica set, because MongoDB transactions (CLAUDE.md rule 9) need one.
-    command: ["--replSet", "rs0", "--bind_ip_all"]
+    command: ['--replSet', 'rs0', '--bind_ip_all']
     # Bound to localhost only: this dev database has no password.
     ports:
-      - "127.0.0.1:27017:27017"
+      - '127.0.0.1:27017:27017'
     volumes:
       - mongo-data:/data/db
     healthcheck:
@@ -33,7 +33,7 @@ services:
     working_dir: /app
     command: sh -c "pnpm install --frozen-lockfile && pnpm dev -H 0.0.0.0"
     ports:
-      - "3000:3000"
+      - '3000:3000'
     # Secrets such as AUTH_SECRET come from .env.local (never committed).
     env_file:
       - path: .env.local
@@ -41,14 +41,14 @@ services:
     environment:
       # Overrides any MONGODB_URI in .env.local: inside Docker the host is "mongo", not localhost.
       MONGODB_URI: mongodb://mongo:27017/mocktalk-dev?replicaSet=rs0
-      AUTH_TRUST_HOST: "true"
+      AUTH_TRUST_HOST: 'true'
       # Everyone reaches the app from the same Docker address, so the sign-ups-per-address limit (20 an hour)
       # would stop a classroom demo or the browser tests. Real deployments keep the default.
-      REGISTER_LIMIT_PER_HOUR: "500"
+      REGISTER_LIMIT_PER_HOUR: '500'
       # Keep pnpm's package cache inside the node_modules volume. Otherwise it is created in the project
       # folder (.pnpm-store), because the cache and node_modules would be on different file systems.
       npm_config_store_dir: /app/node_modules/.pnpm-store
-      WATCHPACK_POLLING: "false"
+      WATCHPACK_POLLING: 'false'
     volumes:
       - .:/app
       # Keep Linux-built dependencies and build output off the host folder.
