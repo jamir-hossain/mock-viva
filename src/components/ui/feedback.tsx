@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 export function Alert({
   tone = "error",
@@ -9,12 +10,13 @@ export function Alert({
 }) {
   const color =
     tone === "error"
-      ? "border-red-600/40 bg-red-600/10 text-red-800 dark:text-red-300"
-      : "border-foreground/20 bg-foreground/5";
+      ? "border-transparent bg-bad-bg text-destructive"
+      : "border-transparent bg-soft text-soft-foreground";
+
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`rounded-md border px-3 py-2 text-sm ${color}`}
+      className={`rounded-xl border px-4 py-3 text-sm ${color}`}
     >
       {children}
     </div>
@@ -29,7 +31,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <div className={`rounded-lg border border-foreground/15 p-5 ${className}`}>
+    <div className={cn("rounded-2xl border bg-card p-5 text-card-foreground", className)}>
       {children}
     </div>
   );
@@ -44,10 +46,10 @@ export function EmptyState({
   children?: ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-dashed border-foreground/25 p-8 text-center">
+    <div className="rounded-2xl border border-dashed p-8 text-center">
       <p className="font-medium">{title}</p>
       {children ? (
-        <div className="mt-3 text-sm text-foreground/70">{children}</div>
+        <div className="mt-3 text-sm text-muted-foreground">{children}</div>
       ) : null}
     </div>
   );
@@ -57,7 +59,7 @@ export function Skeleton({ className = "" }: { className?: string }) {
   return (
     <div
       aria-hidden
-      className={`animate-pulse rounded-md bg-foreground/10 ${className}`}
+      className={cn("animate-pulse rounded-lg bg-muted", className)}
     />
   );
 }

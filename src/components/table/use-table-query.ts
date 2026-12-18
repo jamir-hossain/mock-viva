@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useTransition } from "react";
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useTransition } from 'react';
 
 type Updates = Record<string, string | number | null | undefined>;
 
@@ -12,28 +12,28 @@ type Updates = Record<string, string | number | null | undefined>;
  * A null/empty value removes the param. `isPending` is true until the new data arrives.
  */
 export function useTableQuery(routeUrl?: string) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
+   const router = useRouter();
+   const pathname = usePathname();
+   const searchParams = useSearchParams();
+   const [isPending, startTransition] = useTransition();
 
-  function navigate(updates: Updates, mode: "push" | "replace" = "push") {
-    const params = new URLSearchParams(searchParams.toString());
-    for (const [key, value] of Object.entries(updates)) {
-      if (value === null || value === undefined || value === "") {
-        params.delete(key);
-      } else {
-        params.set(key, String(value));
+   function navigate(updates: Updates, mode: 'push' | 'replace' = 'push') {
+      const params = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(updates)) {
+         if (value === null || value === undefined || value === '') {
+            params.delete(key);
+         } else {
+            params.set(key, String(value));
+         }
       }
-    }
-    const qs = params.toString();
-    const url = `${routeUrl ?? pathname}${qs ? `?${qs}` : ""}`;
-    startTransition(() => router[mode](url, { scroll: false }));
-  }
+      const qs = params.toString();
+      const url = `${routeUrl ?? pathname}${qs ? `?${qs}` : ''}`;
+      startTransition(() => router[mode](url, { scroll: false }));
+   }
 
-  return {
-    navigate,
-    isPending,
-    params: Object.fromEntries(searchParams.entries()),
-  };
+   return {
+      navigate,
+      isPending,
+      params: Object.fromEntries(searchParams.entries()),
+   };
 }

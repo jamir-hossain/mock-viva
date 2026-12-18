@@ -1,17 +1,21 @@
-import { STATUS_LABEL } from "@/lib/session-labels";
+import { STATUS_LABEL } from '@/lib/session-labels';
 
 const TONE: Record<string, string> = {
-  completed: "bg-green-600/15 text-green-800 dark:text-green-300",
-  failed: "bg-red-600/15 text-red-800 dark:text-red-300",
-  live: "bg-blue-600/15 text-blue-800 dark:text-blue-300",
-  evaluating: "bg-blue-600/15 text-blue-800 dark:text-blue-300",
+   completed: 'bg-ok-bg text-ok',
+   failed: 'bg-bad-bg text-destructive',
+   live: 'bg-soft text-soft-foreground',
+   planning: 'bg-warn-bg text-warn',
+   evaluating: 'bg-warn-bg text-warn',
 };
 
 export function StatusBadge({ status }: { status: string }) {
-  const tone = TONE[status] ?? "bg-foreground/10 text-foreground/80";
-  return (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${tone}`}>
-      {STATUS_LABEL[status] ?? status}
-    </span>
-  );
+   const tone = TONE[status] ?? 'bg-muted text-muted-foreground';
+
+   return (
+      <span
+         className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${tone}`}
+      >
+         {STATUS_LABEL[status] ?? status}
+      </span>
+   );
 }
