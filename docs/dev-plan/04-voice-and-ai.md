@@ -167,7 +167,7 @@ Plan for it:
 
 ## Conversation recording
 
-Saved only when the student ticks "Save the audio recording" on the new session page (`recordingConsent`).
+Saved only when the student ticks "Record and save the conversation" on the new session page (`recordingConsent`).
 
 **What is recorded:** both sides of the call in one file: the student's microphone and the examiner's voice.
 

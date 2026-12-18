@@ -110,8 +110,8 @@ mocktalk/
 │  │  ├─ (app)/materials/page.tsx
 │  │  ├─ (app)/materials/new/page.tsx
 │  │  ├─ (app)/sessions/new/page.tsx         # choose mode, language, duration
-│  │  ├─ (app)/sessions/[id]/call/page.tsx   # live call screen
-│  │  ├─ (app)/sessions/[id]/report/page.tsx
+│  │  ├─ (call)/sessions/[id]/call/page.tsx  # live call screen (full screen, no sidebar)
+│  │  ├─ (app)/sessions/[id]/page.tsx        # session details and its report
 │  │  ├─ (app)/history/page.tsx
 │  │  ├─ (admin)/admin/page.tsx
 │  │  └─ api/                                # route handlers (see 03-api-spec.md)
@@ -134,7 +134,7 @@ mocktalk/
 │  ├─ models/                                # Mongoose models
 │  └─ services/                              # materials, planning, sessions, evaluation, usage
 ├─ tests/                                    # unit and API tests
-├─ e2e/                                      # Playwright smoke tests
+├─ tests/e2e/                                # Playwright smoke tests
 ├─ .env.example
 └─ README.md
 ```

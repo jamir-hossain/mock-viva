@@ -14,7 +14,7 @@ Guidance for AI coding assistants (and humans) working in this repository. Read 
 | [docs/dev-plan/04-voice-and-ai.md](docs/dev-plan/04-voice-and-ai.md)                     | Prompts, JSON output shapes, call lifecycle, cost controls                                   |
 | [docs/dev-plan/05-roadmap.md](docs/dev-plan/05-roadmap.md)                               | Week-by-week tasks and the cut list                                                          |
 | [docs/dev-plan/06-quality-and-deployment.md](docs/dev-plan/06-quality-and-deployment.md) | Testing, security checklist, deployment                                                      |
-| [docs/dev-plan/07-subscriptions-and-billing.md](docs/dev-plan/07-subscriptions-and-billing.md) | **Future SaaS phase, not built now:** plans, Stripe, entitlements, webhooks |
+<!-- | [docs/dev-plan/07-subscriptions-and-billing.md](docs/dev-plan/07-subscriptions-and-billing.md) | **Future SaaS phase, not built now:** plans, Stripe, entitlements, webhooks | -->
 | [TRACK.md](docs/TRACK.md)                                                                | Progress checklist. **Update it after every work session.**                                  |
 
 ## Stack
@@ -23,7 +23,7 @@ Next.js (App Router) + TypeScript, Tailwind CSS, MongoDB (local Docker; Atlas op
 
 ## Commands
 
-The app is scaffolded (pnpm only). `dev`, `lint`, `typecheck`, `test`, `format`, `e2e`, `e2e:ai`, `dev:mock-s3`, `ai:plan`, `ai:eval`, `db:indexes`, and `db:seed` exist.
+The app is scaffolded (pnpm only). `dev`, `lint`, `typecheck`, `test`, `format`, `e2e`, `e2e:ai`, `dev:mock-s3`, `ai:plan`, `ai:eval`, `db:indexes`, `db:fresh`, and `db:seed` exist.
 
 ```bash
 pnpm dev            # local dev server (host)
@@ -39,7 +39,8 @@ pnpm dev:mock-s3    # local stand-in for R2 (tests only; no credentials, no sign
 pnpm ai:plan <file> # try the question-plan prompt on a real model
 pnpm ai:eval <json> # try the evaluation prompt on a transcript
 pnpm db:indexes     # sync MongoDB indexes (reads .env.local)
-pnpm db:seed        # create the admin and test student (SEED_* in .env.local)
+pnpm db:fresh       # DELETE the local database, recreate collections and indexes (add --seed to also seed; like migrate:fresh)
+pnpm db:seed        # run the seeders in src/seeders/ (owner + test student; local database only)
 ```
 
 Before saying a task is finished, run `lint`, `typecheck`, and `test`, and report the real result.
@@ -65,9 +66,10 @@ Project skills live in `.claude/skills/`. Use them when their description matche
 src/
   app/            # pages and route handlers only; keep them thin
     api/          # route handlers (see 03-api-spec.md)
-  components/     # React components (UI only, no data access)
+  components/     # components shared by two or more pages (UI only, no data access)
+                  # page-specific ones live in that page's partials/ folder (see "Pages and components")
   lib/
-    db.ts         # cached Mongoose connection
+    db/           # connection.ts (cached Mongoose connection, withTransaction), assert-local-database.ts (guard for db:seed and db:fresh); import both from "@/lib/db"
     auth.ts       # Auth.js config and helpers
     errors.ts     # ApiError + toErrorResponse()
     validation/   # Zod schemas shared by client and server
@@ -77,9 +79,9 @@ src/
   models/         # Mongoose models
   types/          # global types, no imports needed (see "Types")
   services/       # business logic (materials, planning, sessions, evaluation, usage)
-tests/            # Vitest; fixtures in tests/fixtures/
-e2e/              # Playwright
-scripts/          # db and prompt-testing scripts
+  commands/       # commands you run with pnpm: db-indexes, db-fresh, db-seed, ai-plan, ai-eval, dev-mock-s3 (file name = command name)
+  seeders/        # seed data: index.ts lists the seeders, users.ts holds the demo users
+tests/            # Vitest; fixtures in tests/fixtures/; Playwright browser tests in tests/e2e/
 ```
 
 ## Critical Patterns
@@ -307,10 +309,106 @@ interface MaterialDto extends TableCommon {
 ```
 
 ```tsx
-// src/app/(app)/materials/materials-table.tsx  (uses the types with no import)
+// src/app/(app)/materials/partials/materials-table.tsx  (uses the types with no import)
 export function MaterialsTable({ materials }: { materials: Pagination<MaterialDto> }) {
   return materials.data.map((m) => <p key={m.id}>{m.title}</p>);
 }
+```
+
+## Pages and components
+
+### Page-specific components live in `partials/`
+
+Every page keeps its own components in a `partials/` folder next to its `page.tsx`. The folder is required as soon as the page has one component (forms, buttons with state, tables, charts...). A page with no components has no `partials/` folder. A component used by two or more pages goes to `src/components/` instead.
+
+```
+src/app/(app)/sessions/[id]/
+  page.tsx                          # server component: auth, data, layout
+  partials/
+    dispute-form.tsx                # components used only by this page
+    report-view.tsx
+    session-actions.tsx
+```
+
+- `page.tsx`, `layout.tsx`, `loading.tsx`, `error.tsx`, `not-found.tsx` and `route.ts` stay in the route folder; everything else the page renders goes in `partials/`.
+- Import with `./partials/name` from the page and `./name` between partials.
+
+### Pages below another page show breadcrumbs
+
+A page that sits under another page (a session under History, a material under Materials) renders `Breadcrumbs` (`src/components/breadcrumbs.tsx`) at the top of the page and has no separate back button. The last item is the current page and has no `href`. The trail appears in the fixed shell header on every screen size (next to the sidebar button, or the menu button for the owner on phones). Pages that are themselves a menu item (Home, History, Materials) do not need one: the header shows the menu item's name by itself.
+
+```tsx
+<Breadcrumbs
+  breadcrumbs={[{ title: "History", href: "/history" }, { title: sessionTitle }]}
+/>
+```
+
+### Use shadcn components for UI controls
+
+Build UI from the shadcn components in `src/components/ui/`, used directly. Do not write your own wrapper around a shadcn component (no `Input`/`Select` helpers with a built-in label), and `src/components/ui/` holds only shadcn files (plus our own `feedback.tsx` and `link-button.tsx`). A form field is shadcn `Field` + `FieldLabel` + a control (`Input`, `Textarea`, `Select`) + `FieldDescription` / `FieldError`. A dropdown is the shadcn `Select`: never a native `<select>`. Every other control is shadcn too: `Checkbox`, `RadioGroup` + `RadioGroupItem` (choice cards: `FieldLabel` around a horizontal `Field`), `Input type="file"`, `Button` for every clickable action. No native `<input>`, `<button>` or `<label>` (hidden inputs and `<audio>` excepted). If a component you need is not installed, install it first with `pnpm dlx shadcn@latest add <name>` (for example `checkbox`, `radio-group`); do not hand-roll a copy.
+
+```tsx
+<Field>
+  <FieldLabel htmlFor="language">Language</FieldLabel>
+  <Select items={LANGUAGES} name="language" defaultValue="en">
+    <SelectTrigger id="language" className="w-full">
+      <SelectValue />
+    </SelectTrigger>
+    <SelectContent>
+      {LANGUAGES.map((o) => (
+        <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+      ))}
+    </SelectContent>
+  </Select>
+  <FieldError>{errors.language}</FieldError>
+</Field>
+```
+
+### Use the common components for deletes, actions and long selects
+
+Shared components are in `src/components/`. Do not build your own version, and never use `window.confirm` for a delete.
+
+**01. Every delete uses `DeleteModal`** (`src/components/delete-modal.tsx`), used directly where the delete is needed: do not wrap it in another component (no `DeleteXxxButton`). Pass the API route that handles `DELETE`, a message saying what is removed, and the element that opens it. It deletes, then refreshes the page, or goes to `redirectTo`; errors show inside the dialog.
+
+```tsx
+<DeleteModal
+  routePath={`/api/materials/${id}`}
+  redirectTo="/materials"            // omit it to just refresh the page
+  message={`Delete "${title}"? Past sessions keep working.`}
+  actionComponent={<Button variant="destructive">Delete</Button>}
+/>
+```
+
+**02. More than two action elements means `ActionsDropdown`** (`src/components/actions-dropdown.tsx`). If a row, card, header or section would show three or more buttons or links, group them in one "⋮" menu. Two or fewer stay as buttons. A `delete` item opens `DeleteModal` for you.
+
+```tsx
+<ActionsDropdown
+  trigger={
+    <Button variant="ghost" size="icon" aria-label="Row actions">
+      <EllipsisVertical />
+    </Button>
+  }
+  routes={[
+    { label: "View", method: "get", route: `/admin/users/${id}`, icon: <Eye /> },          // a page link
+    { label: "Disable", method: "put", route: `/api/admin/users/${id}`, icon: <Ban /> },   // calls the API, then refreshes
+    { label: "Edit", method: "action", onClick: () => setEditing(true), icon: <Pencil /> }, // runs your function
+    { label: "Delete", method: "delete", route: `/api/admin/users/${id}`, icon: <Trash2 />, message: "Delete this user?" },
+  ]}
+/>
+```
+
+`trigger` is required: pass the element that opens the menu (a `Button` or any component with an accessible name); it becomes the trigger itself. Every route needs an `icon`. `role: false` on a route hides it.
+
+**03. A form field with many choices uses `Combobox`** (`src/components/combobox.tsx`), a dropdown with search. Do not use the shadcn dropdown or a native `<select>` for it. As a rule of thumb: more than about ten items, or a list that can grow (models, countries, users, materials). A short fixed list (mode, language, length) can stay a `Select` or a segmented control. `name` makes it submit inside a normal `<form>`.
+
+```tsx
+<Combobox
+  name="model"
+  data={models.map((m) => ({ label: m.title, value: m.id }))}
+  defaultValue={current}
+  placeholder="Select a model"
+  onSelect={(option) => setModel(option.value)}
+/>
 ```
 
 ## Testing

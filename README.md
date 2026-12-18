@@ -13,7 +13,6 @@ You need Docker with the Compose plugin, and (for the live call and scoring) an 
 cp .env.example .env.local
 openssl rand -base64 32          # paste the result after AUTH_SECRET= in .env.local
 # also fill in: VOICE_PROVIDER, VOICE_API_KEY, VOICE_MODEL, LLM_PROVIDER, LLM_API_KEY, LLM_MODEL
-# and, for the demo accounts: SEED_ADMIN_PASSWORD, SEED_STUDENT_PASSWORD
 
 # 2. Start the app and the database (the first run downloads images and takes a few minutes)
 docker compose up --build
@@ -23,7 +22,7 @@ docker compose exec app pnpm db:indexes
 docker compose exec app pnpm db:seed
 ```
 
-Open <http://localhost:3000>. The seed creates an **owner** (`admin@mocktalk.local`, who uses the admin dashboard) and a student (`student@mocktalk.local`) with the `SEED_*` passwords from `.env.local` (change the emails with `SEED_ADMIN_EMAIL` and `SEED_STUDENT_EMAIL`). You can also sign up as a new student on the site.
+Open <http://localhost:3000>. The seed creates an **owner** (`admin@mocktalk.local`, who uses the admin dashboard) and a student (`student@mocktalk.local`) both with the password `password123` (the demo data is in `src/seeders/users.ts`; the seeders only run against a local database). You can also sign up as a new student on the site.
 
 | What | Where to look |
 |---|---|
@@ -43,8 +42,7 @@ Open <http://localhost:3000>. The seed creates an **owner** (`admin@mocktalk.loc
 | `examiner` | Added by an owner on **Admin → Users → Add an examiner** (they cannot sign up) | The student app for now; examiner features and their own plan come later |
 | `owner` | Runs the platform | A separate admin dashboard: usage, users (add examiners, disable accounts, change roles, allowances), AI costs, score disputes |
 
-The first owner comes from `pnpm db:seed`, or from an existing account:
-`node --env-file-if-exists=.env.local --import tsx scripts/set-role.ts <email> owner` (run it inside the app container with `docker compose exec app`). Logged-in people are sent away from the login and sign-up pages, and the owner is sent to `/admin` instead of the student pages.
+The demo owner, examiner and student come from `pnpm db:seed` (the users are listed in `src/seeders/users.ts`; to add or change one, edit that file and run the seed again). To make an existing account the owner, change its `role` field to `owner` in the database (for example in MongoDB Compass). Logged-in people are sent away from the login and sign-up pages, and the owner is sent to `/admin` instead of the student pages.
 
 ### Which keys do I need?
 
@@ -76,7 +74,7 @@ src/components/   UI components
 src/lib/          database, auth, errors, Zod schemas, AI and voice providers, storage
 src/services/     the business logic: materials, sessions, evaluation, usage, admin, progress
 src/models/       Mongoose models
-tests/            Vitest;  e2e/  Playwright;  scripts/  database and prompt scripts
+tests/            Vitest (tests/e2e/ is Playwright);  src/commands/ and src/seeders/  database and prompt commands, and seed data
 ```
 
 Next.js (App Router) and TypeScript, Tailwind CSS, MongoDB with Mongoose, Auth.js, Zod, Cloudflare R2. The browser talks to the voice provider directly with a short-lived token; the server owns time, usage, scoring and every secret. See [01-architecture.md](docs/dev-plan/01-architecture.md).

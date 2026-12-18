@@ -89,7 +89,7 @@ export async function listUsers(
 Notes:
 
 - Never use `$regex` with raw user text: always `escapeRegex`.
-- Add a MongoDB index for the sort and for any field you search (`scripts/create-indexes.ts` / the model file).
+- Add a MongoDB index for the sort and for any field you search (`src/commands/db-indexes.ts` / the model file).
 - Not paginated? Return `Dto[]` and skip the helpers (see section 5).
 - If the data needs relations (like a user name on a cost row), batch-load them with one `$in` query after the page is cut, as `list-costs.ts` does. Do not query per row.
 - Never reshape or format values for display in the service (no date strings, no "$0.04" text). Return raw values.
@@ -113,12 +113,13 @@ The page is a Server Component: it awaits `searchParams`, checks auth, calls the
 // src/app/(admin)/admin/users/page.tsx
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Users } from "lucide-react";
+import { Ban, EllipsisVertical, Eye, Trash2, Users } from "lucide-react";
 import { ActionsDropdown } from "@/components/actions-dropdown";
 import { TableEmptyRow } from "@/components/table/table-empty-row";
 import { TableFilter } from "@/components/table/table-filter";
 import { TableFooter } from "@/components/table/table-footer";
 import { TableHeader } from "@/components/table/table-header";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageSkeleton } from "@/components/ui/feedback";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
@@ -188,14 +189,21 @@ async function UsersContent({ searchParams }: { searchParams: SearchParams }) {
                   </TableCell>
                   <TableCell className="px-6 py-4">
                     <div className="flex items-center justify-end">
-                      {/* Use ActionsDropdown whenever there are 2+ actions */}
+                      {/* Use ActionsDropdown when there are three or more actions */}
                       <ActionsDropdown
+                        trigger={
+                          <Button variant="ghost" size="icon" aria-label="Row actions">
+                            <EllipsisVertical />
+                          </Button>
+                        }
                         routes={[
-                          { label: "View", method: "get", route: `/admin/users/${user.id}` },
+                          { label: "View", method: "get", route: `/admin/users/${user.id}`, icon: <Eye /> },
+                          { label: "Disable", method: "put", route: `/api/admin/users/${user.id}`, icon: <Ban /> },
                           {
                             label: "Delete",
                             method: "delete",
                             route: `/api/admin/users/${user.id}`,
+                            icon: <Trash2 />,
                             message: "This deletes the user and all their data.",
                           },
                         ]}
@@ -234,8 +242,8 @@ Behaviour: typing waits 300 ms, then replaces the URL (`replace`, so Back is not
 **TableEmptyRow**: `colSpan` = number of columns; optional `icon` (a lucide icon).
 **TablePanel**: wrap a table in this when it is NOT inside a `Card` with a `TableFilter` (a small embedded table). It adds the border, radius and column gutters.
 
-**ActionsDropdown**: use it whenever a row has more than one action; never put several icon buttons in a row.
-`routes` items: `{ label, method, route?, onClick?, message?, role?, icon? }`.
+**ActionsDropdown**: use it when a row has three or more actions (CLAUDE.md, "Pages and components"); two or fewer stay as buttons.
+Props: `trigger` (required: the Button or component that opens the menu, with an accessible name) and `routes`. `routes` items: `{ label, method, icon, route?, onClick?, message?, role? }`; `icon` is required.
 
 - `get`: a link to a page (`next/link`).
 - `delete`: opens `DeleteModal`, then `DELETE route` through `apiFetch`, then `router.refresh()` so the server page re-queries.

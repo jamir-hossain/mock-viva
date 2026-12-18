@@ -2,7 +2,7 @@
 
 MockTalk progress tracker. Tick a box (`- [x]`) when the item is finished, merged into `main`, and working in the local Docker setup (see the definition of done in [README.md](../README.md#definition-of-done-for-any-task)). Tasks come from [docs/dev-plan/05-roadmap.md](dev-plan/05-roadmap.md).
 
-**Last updated:** 2026-11-09. All MVP features and all optional features are built; the backend, pages, call, scoring, recording, admin, account, progress and reports have been run for real except the items under "Not verified yet" below (a real microphone call, long calls, OpenAI and Claude with real keys, a private R2 bucket, Postman). The future billing phase is not started, by decision. See the verification log, the follow-ups and docs/KNOWN-ISSUES.md.
+**Last updated:** 2026-11-09 (new UI, production Docker). All MVP features and all optional features are built; the backend, pages, call, scoring, recording, admin, account, progress and reports have been run for real except the items under "Not verified yet" below (a real microphone call, long calls, OpenAI and Claude with real keys, a private R2 bucket, Postman). The future billing phase is not started, by decision. See the verification log, the follow-ups and docs/KNOWN-ISSUES.md.
 
 ## Verification log
 
@@ -229,6 +229,16 @@ Tasks found along the way (not questions). Tick when done.
 - [x] DOCX/PDF decompression-bomb limits (the 4 MB cap is on the compressed upload only) _(DOCX: the ZIP central directory is checked before opening: at most 2000 entries, 40 MB per entry, 100 MB in total, no ZIP64; PDF: at most 300 pages and a 30 s read timeout that cannot cancel PDF.js; unit-tested with a real 60 MB deflate bomb)_
 - [x] Data-list pattern for Next.js _(2026-11-09: `.claude/skills/data-list/SKILL.md` (port of the Laravel know-desk skill), global `Pagination<T>` type, `lib/pagination.ts` helpers with tests, table components in `components/table/`, `ActionsDropdown`, `DeleteModal`. Typecheck and lint pass for these files; not yet used by a real page, not yet seen in a browser)_
 - [ ] Move the admin Users/Costs/Disputes lists from cursor paging to the data-list pattern (next time those pages are touched)
+- [ ] New UI from the design canvas: shell (sidebar, compact rail, accordion, phone tab bar, owner drawer), light/dark tokens, and all pages restyled _(2026-11-09: typecheck, lint and 710 unit tests pass. Looked at in the browser: shell (desktop expanded, compact + dropdown, phone), dashboard, materials, new session, history, progress, profile, report, landing, log in. NOT looked at yet: admin pages (need an owner login), the live call screen, session detail states, the owner phone drawer, dark mode on every page except the dashboard)_
+- [ ] Update the Playwright tests for the new UI: the dashboard heading is now "Hello, <name>", "Log out" lives under Account (sidebar accordion, or the Account menu page on phones), the call page moved to `src/app/(call)` and the Mute button label may differ; then run `pnpm e2e`
+- [ ] Session page now shows the report (accordions: Question by question open, Transcript closed), Delete top-right, back arrow top-left; `/sessions/[id]/report` redirects. Checked in the browser on desktop and phone (light only). The PDF button was removed with the separate report page; decide if it should come back. `e2e/call.spec.ts` was edited for the new flow but not run
+- [x] Seeders moved to `scripts/seeder/` (`index.ts` runs `users.ts`; demo passwords written in the file, no `SEED_*` variables; refuses a non-local database) _(2026-11-09: run against the local database: created the owner and the student, a second run skipped both; the remote-database guard was tried with an Atlas-style URI and refused)_
+- [x] Prompt commands moved to `scripts/commands/` (`ai:plan`, `ai:eval`); the `db:metrics` command and its script were removed (the speaking numbers are still calculated when each report is created) _(2026-11-09; guide in `.context/ai-prompt-tools-guide.md`)_
+- [ ] Look at every page in dark mode and at the admin pages, call screen and owner drawer on a phone (see the line above)
+- [ ] Decide about `prettier-plugin-tailwindcss`: `.prettierrc.json` lists it but it is not installed, so `pnpm format` fails. Install it or remove it from the config
+- [ ] Disputes: the design has "Keep score" and "Change score"; the API only supports reviewed and open, so the page has "Mark resolved" and "Reopen". Decide whether score changes are in scope
+- [ ] Call screen shows "5 min viva" instead of "Question 3 of 5" because the call state has no question index; decide whether to expose it
+- [ ] Usage and plan page shows a hard-coded "Free" plan label; there are no plans yet (billing is a future phase)
 - [ ] Delete the recording's file in Cloudflare R2 inside `deleteSession` (TODO in the code; Week 8, when recordings exist)
 - [ ] Run the evaluation prompt on 3 hand-written transcripts and compare with team judgment (Week 6 task for track C)
 - [x] Find the source of the `crypto.getRandomValues()` prerender message in the server log for `/dashboard` (appears when links are prefetched; pages still render; try `next build --debug-prerender`) _(2026-11-08: not reproducible; a fresh `next dev` after visiting every main page logs no warning or error. A separate build-time noise ("During prerendering, headers() rejects") came from `toErrorResponse` logging Next.js's own prerender signal; it now lets those signals through, with a test, and the production build log has no error lines)_
@@ -257,6 +267,7 @@ Tick when answered, and write the answer next to it.
 - [ ] _(future SaaS phase)_ Is the Stripe account owner in a country Stripe supports?
 - [ ] _(future SaaS phase)_ Final plan prices and limits, yearly billing, free trial, refund policy, tax handling, failed-payment grace period
 - [ ] _(future SaaS phase)_ Hosting choice after the semester: VPS with a domain or Vercel
+- [ ] Production Docker for a VPS is written (`Dockerfile`, `docker-compose.prod.yml`, Caddy, MongoDB with password + backups, `/api/health`; see 06). The standalone build and the health route were tried on the host and the compose file validated, but the image build and a real deploy on a VPS (HTTPS, backup, restore, first owner) have not been run yet.
 - [ ] Late submission: the deadline was 06 Nov 2026. Confirm the proposal is still accepted.
 - [ ] Is Bangla quality better on Gemini Live or OpenAI Realtime? _(Gemini checked by text only: natural Bangla with English technical terms on both models; OpenAI not tried; a spoken test with Bangla speakers is still needed)_ (week 2 test; decides the default `VOICE_PROVIDER`)
 - [ ] Can one Gemini Live call last 20 minutes, or is session resumption needed? (week 2)

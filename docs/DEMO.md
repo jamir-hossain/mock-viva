@@ -10,8 +10,7 @@ On the presenting laptop, in the project folder:
 # Keys and settings (git-ignored file). Copy the template and fill it in; see .env.example for each line.
 cp .env.example .env.local
 openssl rand -base64 32      # paste after AUTH_SECRET=
-# Fill in VOICE_* and LLM_* with real keys, and these passwords:
-#   SEED_ADMIN_PASSWORD, SEED_STUDENT_PASSWORD
+# Fill in VOICE_* and LLM_* with real keys
 
 # A clean database. This DELETES the local data on purpose (accounts, materials, sessions).
 docker compose down -v
@@ -26,24 +25,24 @@ Open <http://localhost:3000>. The seed creates:
 
 | Account | Email | Password |
 |---|---|---|
-| Owner (admin dashboard) | `admin@mocktalk.local` | `SEED_ADMIN_PASSWORD` |
-| Demo student | `student@mocktalk.local` | `SEED_STUDENT_PASSWORD` |
+| Owner (admin dashboard) | `admin@mocktalk.local` | `password123` |
+| Demo student | `student@mocktalk.local` | `password123` |
+
+These demo accounts are defined in `src/seeders/users.ts`.
 
 ### An account for the instructor
 
-Make one more student with its own email and password, and give it as many minutes as the demo needs:
+Add one more row to the list in `src/seeders/users.ts` (its own name, email, password and role), then run the seed again:
 
 ```bash
-docker compose exec \
-  -e SEED_STUDENT_EMAIL=instructor@mocktalk.local -e SEED_STUDENT_PASSWORD='choose-one' \
-  app pnpm db:seed
+docker compose exec app pnpm db:seed
 ```
 
 (`db:seed` skips emails that exist, so the owner and demo student are left alone.) Examiners are added by the owner on **Admin → Users → Add an examiner**. The monthly allowance is `DEFAULT_MONTHLY_MINUTES` (60 if empty). To change one person's allowance, log in as the admin, open **Admin**, and edit the number next to their name.
 
 ### Optional: saving call recordings
 
-Needs a **private** Cloudflare R2 bucket: follow [.context/r2-guide.md](../.context/r2-guide.md). Without it everything works; the "Save the audio recording" box just reports that storage is not available.
+Needs a **private** Cloudflare R2 bucket: follow [.context/r2-guide.md](../.context/r2-guide.md). Without it everything works; the "Record and save the conversation" box just reports that storage is not available.
 
 ## 2. Prepare before the day
 

@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Unit | Vitest | Services (status transitions, usage calculation, section splitting, score calculation), prompt builders, Zod schemas | Every pull request (CI) |
 | API | Vitest + a test MongoDB (MongoDB Memory Server or a separate Atlas test database) | Each route: success, 401, 404 for other users' data, 400 for bad input, 409 for wrong status | Every pull request (CI) |
-| AI output | Scripts in `scripts/` run by hand | Plan and evaluation quality on the fixtures in `tests/fixtures/materials/` | Before merging any prompt change |
+| AI output | Commands in `src/commands/` run by hand | Plan and evaluation quality on the fixtures in `tests/fixtures/materials/` | Before merging any prompt change |
 | End-to-end | Playwright | Smoke test: register → upload → create session → open report page. The live call itself is mocked (see below) | Every pull request, against the preview URL if possible |
 | Voice | Manual test sessions | Real calls on real devices and networks | Weeks 2, 8, 11 |
 | Usability | 5+ classmates | Can they complete a session without help? | Week 11 |
@@ -94,9 +94,28 @@ Complete before Milestone M4.
 2. **Cloudflare R2:** create private buckets `mocktalk-dev` and `mocktalk-prod`, an API token limited to those buckets, and a CORS rule allowing `PUT` and `GET` from localhost, the Vercel preview domain, and the production domain.
 3. **Vercel:** import the GitHub repo; set environment variables separately for Preview and Production; set the Node.js version to match local development.
 4. **Indexes:** run the index creation script once per database (`pnpm db:indexes`), rather than relying on Mongoose auto-indexing in production.
-5. **Seed:** create the first admin with `pnpm db:seed` (reads emails and passwords from environment variables, never from code).
+5. **First owner:** the seeders in `src/seeders/` hold demo passwords and refuse to run against a non-local database. In production, sign up normally, then make that account the owner by changing its `role` field to `owner` in the database (Atlas or MongoDB Compass).
 6. **Smoke test** on the production URL after every production deploy: log in, upload, start a 5-minute session, see the report.
 7. **Rollback:** use Vercel's "Promote to production" on the previous deployment if a release breaks the main flow.
+
+## Deployment on your own VPS (Docker)
+
+The same code runs on Vercel or on a VPS. The VPS setup is `Dockerfile` (small standalone server image) plus `docker-compose.prod.yml`, which has optional parts chosen by `COMPOSE_PROFILES`:
+
+| Profile | Adds | Leave it out when |
+|---|---|---|
+| `db` | MongoDB 8 with a password and a replica set (needed for transactions), an app-only database user, a daily `mongodump` into `./backups` (kept `BACKUP_KEEP_DAYS` days) | you use Atlas: set `MONGODB_URI` instead |
+| `caddy` | HTTPS with an automatic certificate for `DOMAIN` (ports 80 and 443) | you have your own proxy: point it at `127.0.0.1:3000` |
+
+1. A VPS with Docker, a DNS record for the domain pointing at it, and ports 80/443 open. MongoDB publishes no port.
+2. `cp .env.production.example .env.production` and fill it in (`openssl rand -base64 32` for `AUTH_SECRET`, `openssl rand -base64 756 | tr -d '\n'` for `MONGO_KEY`). Set `AUTH_URL` to the public https address. Never commit this file.
+3. `docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build`
+4. Indexes, once per database and after schema changes: `docker compose --env-file .env.production -f docker-compose.prod.yml --profile tools run --rm tools pnpm db:indexes`
+5. First owner: sign up in the browser, then set the role in the database: `docker compose --env-file .env.production -f docker-compose.prod.yml exec mongo mongosh -u root -p <MONGO_ROOT_PASSWORD> --authenticationDatabase admin mocktalk --eval 'db.users.updateOne({email:"you@example.com"},{$set:{role:"owner"}})'`
+6. Update: `git pull`, then step 3 again. Check `https://<domain>/api/health` (200 = app and database are up; the container also has a healthcheck).
+7. Restore a backup: `mongorestore --uri "mongodb://root:<pw>@localhost:27017/?authSource=admin&replicaSet=rs0" --gzip --archive=backups/<file>.archive.gz --drop` (run it from a `mongo:8` container on the compose network). Copy `./backups` off the server regularly: a backup on the same disk is not a full backup.
+
+`db:seed` and `db:fresh` refuse to run when `NODE_ENV=production` (the `tools` service sets it), whatever the database host is.
 
 ## Monitoring
 
