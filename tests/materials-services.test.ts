@@ -217,6 +217,7 @@ describe("listMaterials", () => {
     q.select.mockReturnValue(q);
     q.sort.mockReturnValue(q);
     q.limit.mockReturnValue(q);
+
     return q;
   };
 

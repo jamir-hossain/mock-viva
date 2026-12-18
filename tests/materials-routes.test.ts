@@ -36,6 +36,7 @@ const unauth = () =>
 const form = (fields: Record<string, string | File>) => {
   const f = new FormData();
   for (const [k, v] of Object.entries(fields)) f.set(k, v);
+
   return new Request("http://localhost/api/materials", {
     method: "POST",
     body: f,

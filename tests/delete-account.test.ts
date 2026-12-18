@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => {
   const model = () => ({ deleteMany: vi.fn(), find: vi.fn(), exists: vi.fn() });
+
   return {
     User: { findById: vi.fn(), deleteOne: vi.fn(), countDocuments: vi.fn() },
     Session: model(),

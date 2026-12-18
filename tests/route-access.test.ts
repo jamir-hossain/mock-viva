@@ -126,7 +126,8 @@ describe("homeFor", () => {
 
 describe("proxy.ts matcher", () => {
   // Next.js needs literal strings there, so the list is written out by hand and must not fall behind.
-  const source = readFileSync("src/proxy.ts", "utf8");
+  // Quote style does not matter (Prettier may use single or double quotes), so compare without quotes.
+  const source = readFileSync("src/proxy.ts", "utf8").replaceAll("'", '"');
 
   it("lists every student page, the admin area and both auth pages", () => {
     for (const page of STUDENT_AREA)

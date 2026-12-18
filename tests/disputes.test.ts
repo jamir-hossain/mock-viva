@@ -148,6 +148,7 @@ describe("listDisputes", () => {
     c.sort = () => c;
     c.limit = () => c;
     c.lean = () => Promise.resolve(rows);
+
     return c;
   };
   const dispute = {

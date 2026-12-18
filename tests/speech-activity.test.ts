@@ -101,6 +101,7 @@ describe("student turns use the real speech time", () => {
       () => {},
       () => tracker.takeWindow(),
     );
+
     return { a, turns, tracker, at: (ms: number) => (t = ms) };
   }
 

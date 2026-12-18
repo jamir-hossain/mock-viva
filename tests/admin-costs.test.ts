@@ -25,6 +25,7 @@ const chain = (rows: unknown[]) => {
   c.limit = () => c;
   c.select = () => c;
   c.lean = async () => rows;
+
   return c;
 };
 const select = (rows: unknown[]) => ({

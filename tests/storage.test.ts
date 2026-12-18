@@ -11,6 +11,7 @@ vi.mock("@aws-sdk/client-s3", () => {
       constructor(public input: unknown) {}
       static commandName = name;
     };
+
   return {
     S3Client: class {
       constructor(config: unknown) {

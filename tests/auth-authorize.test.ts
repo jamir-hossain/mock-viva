@@ -16,6 +16,7 @@ vi.mock("next-auth", () => ({
 vi.mock("next-auth/providers/credentials", () => ({
   default: (config: { authorize: (raw: unknown) => Promise<unknown> }) => {
     captured.authorize = config.authorize;
+
     return {};
   },
 }));

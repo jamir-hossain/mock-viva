@@ -58,6 +58,7 @@ describe("TurnAssembler", () => {
       (turn) => turns.push(turn),
       (s, text) => partials.push([s, text]),
     );
+
     return { a, turns, partials, at: (ms: number) => (t = ms) };
   }
 

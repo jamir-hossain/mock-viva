@@ -5,49 +5,52 @@
 
 // Real short English replies that must not be mistaken for noise.
 const SHORT_WORDS = new Set([
-  "ok",
-  "okay",
-  "no",
-  "yes",
-  "ya",
-  "yo",
-  "hi",
-  "oh",
-  "ah",
-  "hm",
-  "hmm",
-  "um",
-  "uh",
-  "er",
+   'ok',
+   'okay',
+   'no',
+   'yes',
+   'ya',
+   'yo',
+   'hi',
+   'oh',
+   'ah',
+   'hm',
+   'hmm',
+   'um',
+   'uh',
+   'er',
 ]);
 
 export function isUnclearTranscript(
-  text: string,
-  language: "en" | "bn",
+   text: string,
+   language: 'en' | 'bn',
 ): boolean {
-  const t = text.trim();
-  if (!/[\p{L}\p{M}]/u.test(t)) return true; // only punctuation or digits
+   const t = text.trim();
 
-  const latin = (t.match(/\p{Script=Latin}/gu) ?? []).length;
-  const bengali = (t.match(/\p{Script=Bengali}/gu) ?? []).length;
+   if (!/[\p{L}\p{M}]/u.test(t)) return true; // only punctuation or digits
 
-  // Letters of the wrong script only, such as Devanagari or Arabic in a Bangla session.
-  const expected = language === "bn" ? latin + bengali : latin;
-  if (expected === 0) return true;
+   const latin = (t.match(/\p{Script=Latin}/gu) ?? []).length;
+   const bengali = (t.match(/\p{Script=Bengali}/gu) ?? []).length;
 
-  // A tiny Latin fragment that is not a real word ("el"). Short Bangla replies like "না" are fine.
-  const word = t.toLowerCase().replace(/[^a-z]/g, "");
-  return bengali === 0 && latin <= 2 && !SHORT_WORDS.has(word);
+   // Letters of the wrong script only, such as Devanagari or Arabic in a Bangla session.
+   const expected = language === 'bn' ? latin + bengali : latin;
+
+   if (expected === 0) return true;
+
+   // A tiny Latin fragment that is not a real word ("el"). Short Bangla replies like "না" are fine.
+   const word = t.toLowerCase().replace(/[^a-z]/g, '');
+
+   return bengali === 0 && latin <= 2 && !SHORT_WORDS.has(word);
 }
 
-type Turn = { speaker: "examiner" | "student"; text: string };
+type Turn = { speaker: 'examiner' | 'student'; text: string };
 
 // Student turns that are clear enough to score. The examiner's turns are never judged this way.
 export function withoutUnclearTurns<T extends Turn>(
-  turns: T[],
-  language: "en" | "bn",
+   turns: T[],
+   language: 'en' | 'bn',
 ): T[] {
-  return turns.filter(
-    (t) => t.speaker === "examiner" || !isUnclearTranscript(t.text, language),
-  );
+   return turns.filter(
+      (t) => t.speaker === 'examiner' || !isUnclearTranscript(t.text, language),
+   );
 }

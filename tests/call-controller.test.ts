@@ -28,6 +28,7 @@ class FakeVoice implements VoiceProviderClient {
   startRecording = vi.fn();
   stopRecording = vi.fn(async () => {
     this.order.push("stopRecording");
+
     return this.recordingResult;
   });
   prepare = vi.fn(async () => {});
@@ -52,6 +53,7 @@ class FakeVoice implements VoiceProviderClient {
       endedAtMs: seq * 10 + 5,
     };
     this.turnHandler(turn);
+
     return turn;
   };
 }
@@ -79,10 +81,12 @@ function setup(
     start: vi.fn(async () => {
       calls.push("start");
       if (opts.start instanceof Error) throw opts.start;
+
       return opts.start ?? started();
     }),
     saveTurns: vi.fn(async (): Promise<"ok" | "rejected"> => {
       calls.push("saveTurns");
+
       return "ok";
     }),
     end: vi.fn(async () => {
@@ -105,6 +109,7 @@ function setup(
     requestMic,
     recordingConsent: opts.recordingConsent,
   });
+
   return { controller, voice, api, createVoice, requestMic, calls };
 }
 

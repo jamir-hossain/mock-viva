@@ -316,6 +316,7 @@ describe("listSessions", () => {
     };
     q.sort.mockReturnValue(q);
     q.limit.mockReturnValue(q);
+
     return q;
   };
 

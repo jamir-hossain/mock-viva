@@ -8,6 +8,7 @@ vi.mock("@anthropic-ai/sdk", () => {
     static APIError = APIError;
     messages = { parse };
   }
+
   return { default: Anthropic };
 });
 vi.mock("@anthropic-ai/sdk/helpers/zod", () => ({

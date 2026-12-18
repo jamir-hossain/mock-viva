@@ -349,6 +349,7 @@ describe("runEvaluations", () => {
       order.push(`start ${q._id}`);
       await Promise.resolve();
       order.push(`end ${q._id}`);
+
       return null;
     });
     await runEvaluations(["a", "b"]);

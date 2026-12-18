@@ -40,6 +40,7 @@ import { ApiError } from "@/lib/errors";
 const form = (fields: Record<string, string>) => {
   const f = new FormData();
   for (const [k, v] of Object.entries(fields)) f.set(k, v);
+
   return f;
 };
 const login = (extra: Record<string, string> = {}) =>

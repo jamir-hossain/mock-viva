@@ -54,6 +54,7 @@ const turnsChain = (rows: unknown[]) => {
   c.sort = () => c;
   c.select = () => c;
   c.lean = async () => rows;
+
   return c;
 };
 
@@ -135,6 +136,7 @@ describe("getReport", () => {
       ]),
     );
     const out = await getReport(ME, SID);
+
     if (!out.ready) throw new Error("expected a report");
     expect(out.report.transcript.map((t) => t.text)).toEqual(["Q?", "A."]);
     expect(out.report.speakingMetrics).toEqual({
@@ -151,6 +153,7 @@ describe("getReport", () => {
     m.Plan.findOne.mockReturnValue(planLean([]));
     m.Dispute.find.mockReturnValue(turnsChain([{ questionId: "q1" }]));
     const out = await getReport(ME, SID);
+
     if (!out.ready) throw new Error("expected a report");
     expect(out.report.id).toBe("a07f1f77bcf86cd799439099");
     expect(out.report.disputedQuestionIds).toEqual(["q1"]);
@@ -198,6 +201,7 @@ describe("getReport", () => {
       ]),
     );
     const out = await getReport(ME, SID);
+
     if (!out.ready) throw new Error("expected a report");
     expect(out.report.transcript.map((x) => x.unclear)).toEqual([
       false,

@@ -46,6 +46,7 @@ function makeZip(entries: { name: string; size: number }[]): Uint8Array {
   end.writeUInt16LE(entries.length, 10);
   end.writeUInt32LE(directory.length, 12);
   end.writeUInt32LE(offset, 16);
+
   return new Uint8Array(Buffer.concat([...parts, directory, end]));
 }
 

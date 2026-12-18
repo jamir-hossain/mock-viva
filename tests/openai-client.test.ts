@@ -72,6 +72,7 @@ const connect = async () => {
   client.onStatus(status);
   client.onTurn(turns);
   await client.connect("ek_short", { model: "rt model" });
+
   return { client, status, turns, ws: FakeSocket.last };
 };
 

@@ -1,7 +1,9 @@
 node_modules
 .next
 .context
+tests
 pnpm-lock.yaml
 public
 docs
 *.md
+src/components/ui/*
