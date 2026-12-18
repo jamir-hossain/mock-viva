@@ -1,49 +1,123 @@
-import { Suspense } from "react";
-import type { Metadata } from "next";
-import { PageSkeleton } from "@/components/ui/feedback";
-import { getPageUser } from "@/lib/page-auth";
-import { getMe } from "@/services/users/get-me";
-import { DeleteAccountForm } from "./delete-account-form";
-import { ProfileForm } from "./profile-form";
+import { Suspense } from 'react';
+import Link from 'next/link';
+import type { Metadata } from 'next';
+import {
+   ChartNoAxesColumn,
+   ChevronRight,
+   CreditCard,
+   LogOut,
+   User,
+   type LucideIcon,
+} from 'lucide-react';
+import { logoutAction } from '@/app/actions/auth';
+import { PageHeader } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
+import { PageSkeleton } from '@/components/ui/feedback';
+import { getPageUser } from '@/lib/page-auth';
+import { getMe } from '@/services/users/get-me';
+import { ProfileContent } from './profile-content';
 
-export const metadata: Metadata = { title: "Account · MockTalk" };
+export const metadata: Metadata = { title: 'Account · MockTalk' };
 
+// Phones get a menu (the bottom bar has no room for the account pages); desktops show the profile.
 export default function AccountPage() {
-  return (
-    <div className="max-w-2xl space-y-8">
-      <h1 className="text-2xl font-semibold">Account</h1>
-      <Suspense fallback={<PageSkeleton />}>
-        <AccountContent />
-      </Suspense>
-    </div>
-  );
+   return (
+      <>
+         <div className="md:hidden">
+            <PageHeader title="Account" />
+            <Suspense fallback={<PageSkeleton />}>
+               <AccountMenu />
+            </Suspense>
+         </div>
+         <div className="hidden md:block">
+            <PageHeader
+               title="Profile"
+               description="Your name, call language and account."
+            />
+            <Suspense fallback={<PageSkeleton />}>
+               <ProfileContent />
+            </Suspense>
+         </div>
+      </>
+   );
 }
 
-async function AccountContent() {
-  const user = await getPageUser();
-  const me = await getMe(user.id);
+const ROW =
+   'flex h-[52px] w-full items-center gap-3 px-4 text-[15px] font-medium transition-colors active:bg-muted/60';
 
-  return (
-    <>
-      <section aria-labelledby="profile-heading" className="space-y-4">
-        <h2 id="profile-heading" className="text-lg font-medium">
-          Profile
-        </h2>
-        <p className="text-sm text-foreground/70">
-          Signed in as <span className="font-medium">{me.email}</span>
-        </p>
-        <ProfileForm name={me.name} preferredLanguage={me.preferredLanguage} />
-      </section>
+function MenuLink({
+   href,
+   icon: Icon,
+   label,
+}: {
+   href: string;
+   icon: LucideIcon;
+   label: string;
+}) {
+   return (
+      <li>
+         <Link href={href} className={ROW}>
+            <Icon className="size-5 text-muted-foreground" />
+            <span className="flex-1">{label}</span>
+            <ChevronRight className="size-5 text-muted-foreground" />
+         </Link>
+      </li>
+   );
+}
 
-      <section
-        aria-labelledby="delete-heading"
-        className="space-y-4 border-t border-foreground/10 pt-6"
-      >
-        <h2 id="delete-heading" className="text-lg font-medium">
-          Delete account
-        </h2>
-        <DeleteAccountForm />
-      </section>
-    </>
-  );
+async function AccountMenu() {
+   const user = await getPageUser();
+   const me = await getMe(user.id);
+   const initials =
+      me.name
+         .split(/\s+/)
+         .filter(Boolean)
+         .slice(0, 2)
+         .map((w) => w[0]?.toUpperCase())
+         .join('') || '?';
+
+   return (
+      <div className="space-y-4">
+         <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+            <MenuLink
+               href="/progress"
+               icon={ChartNoAxesColumn}
+               label="Progress"
+            />
+            <MenuLink
+               href="/account/usage"
+               icon={CreditCard}
+               label="Usage & plan"
+            />
+            <MenuLink href="/account/profile" icon={User} label="Profile" />
+            <li>
+               <form action={logoutAction}>
+                  <Button
+                     type="submit"
+                     variant="ghost"
+                     className={`${ROW} text-destructive`}
+                  >
+                     <LogOut className="size-5" />
+                     <span className="flex-1 text-left">Log out</span>
+                  </Button>
+               </form>
+            </li>
+         </ul>
+
+         <div className="flex items-center gap-3 rounded-2xl border bg-card p-4">
+            <span
+               aria-hidden
+               className="flex size-12 shrink-0 items-center justify-center rounded-full bg-soft text-base font-bold text-soft-foreground"
+            >
+               {initials}
+            </span>
+            <div className="min-w-0">
+               <p className="truncate text-[15px] font-semibold">{me.name}</p>
+               <p className="truncate text-[13px] text-muted-foreground">
+                  {me.email}
+               </p>
+            </div>
+         </div>
+      </div>
+   );
 }

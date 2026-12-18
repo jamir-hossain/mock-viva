@@ -1,13 +1,25 @@
-import type { Metadata } from "next";
-import { MaterialForm } from "./material-form";
+import { Breadcrumbs } from '@/components/breadcrumbs';
+import { PageHeader } from '@/components/page-header';
+import type { Metadata } from 'next';
+import { MaterialForm } from './material-form';
 
-export const metadata: Metadata = { title: "Add material · MockTalk" };
+export const metadata: Metadata = { title: 'Add material · MockTalk' };
 
 export default function NewMaterialPage() {
-  return (
-    <div className="max-w-2xl">
-      <h1 className="mb-6 text-2xl font-semibold">Add study material</h1>
-      <MaterialForm />
-    </div>
-  );
+   return (
+      <>
+         <Breadcrumbs
+            breadcrumbs={[
+               { title: 'Materials', href: '/materials' },
+               { title: 'Add material' },
+            ]}
+         />
+         <PageHeader
+            title="Add study material"
+            description="Upload a file or paste text. You can fix extraction mistakes afterwards."
+         />
+
+         <MaterialForm />
+      </>
+   );
 }
